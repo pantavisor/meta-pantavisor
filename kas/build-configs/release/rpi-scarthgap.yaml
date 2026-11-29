@@ -46,6 +46,9 @@ repos:
         path: layers/meta-openembedded
         url: https://github.com/openembedded/meta-openembedded.git
 local_conf_header:
+    devmode: |
+        # rpiab re-arms the try-boot, so devmode reboots work
+        PANTAVISOR_FEATURES:append = " devmode"
     platform-raspberrypi: |
         LICENSE_FLAGS_ACCEPTED += "synaptics-killswitch"
         RPI_USE_U_BOOT = "1"
