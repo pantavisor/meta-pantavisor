@@ -58,6 +58,16 @@ The core containers in the starter mix:
 | `pv-avahi` | mDNS/zeroconf service discovery |
 | `pv-avahi-browse` | mDNS browse consumer against the hosted D-Bus system bus |
 
+The Raspberry Pi mqtt-sdk image (`kas/build-configs/release/rpi-mqtt-sdk-scarthgap.yaml`) also ships
+`pv-vibe-bench`, an empty busybox container a coding tool fills in devmode. Put an executable at
+`/vibe/start` with `apply_changes` and the container restarts and runs it:
+
+```bash
+# from the device console, check what the tool put there
+pventer -c pv-vibe-bench
+ls -l /vibe/start
+```
+
 The `pantavisor-bsp` pvrexport (kernel, initramfs, DTBs, modules, firmware) is
 **always** mixed in, regardless of the container list — that is what makes the
 trail bootable on the target machine.

@@ -90,7 +90,7 @@ local_conf_header:
     mqtt-sdk: |
         PANTAVISOR_CONFIG[PV_CONTROL_REMOTE]  = "0"
         PANTAVISOR_CONFIG[PV_LOG_PUSH]        = "0"
-        PVROOT_CONTAINERS_CORE = "pv-pvr-sdk pv-alpine-connman pvwificonnect pv-avahi pv-avahi-browse pv-mqtt-sdk"
+        PVROOT_CONTAINERS_CORE = "pv-pvr-sdk pv-alpine-connman pvwificonnect pv-avahi pv-avahi-browse pv-mqtt-sdk pv-vibe-bench"
 machine: raspberrypi
 defaults:
     repos:

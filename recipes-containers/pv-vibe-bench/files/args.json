@@ -1,0 +1,4 @@
+{
+    "PV_GROUP": "app",
+    "PV_RESTART_POLICY": "container"
+}
