@@ -41,14 +41,16 @@ another base.
    cd /work/repo && cp /incoming/boot.new.img.gz bsp/pantavisor-rpi.img.gz
    export PVR_DISABLE_SELF_UPGRADE=true
    pvr add . && pvr commit -m "boot change"
-   pvr sig download && pvr sig up && pvr add . && pvr commit -m "sign bsp"
+   pvr sig download && pvr sig up
+   pvr status                            # must list only _sigs/bsp.json
+   pvr add . && pvr commit -m "sign bsp"
    pvcontrol steps rm devmode/l/<name>   # an old one keeps its old boot image; ignore "not found"
    pvr post -m "boot change" --rev devmode/l/<name> http://127.0.0.1:12368/cgi-bin/pvr
    ```
    `pvr sig up` re-signs every part with Pantavisor's developer key (the Hub's built-in
    identity `pv-oem-developer-001`). Parts already signed with that key do not change, so
-   after it `pvr status` (before the second `pvr add`) should list only `_sigs/bsp.json`. If
-   it lists other parts, they were signed with another key: stop.
+   `pvr status` after it lists only `_sigs/bsp.json`. If it lists other parts, they were
+   signed with another key: stop there.
    `pvr post` to the device stores the revision and boots it. The device reboots, so a
    running `exec` may time out; that is expected. No `pvcontrol steps put` or
    `pvcontrol cmd run` is needed.
