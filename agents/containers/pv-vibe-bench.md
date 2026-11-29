@@ -13,10 +13,10 @@ The busybox here has `sh` and `httpd` (with CGI), not `nc` or `wget`. Use `exec`
 
 ### Binaries
 Build them with the SDK named in this container's `build.json` (`sdk`; the Hub's
-`get_sdk_link` gives the download). The Raspberry Pi 1 and Zero release SDK is soft
-float (`ld-musl-arm.so.1`) but this container is hard float (`ld-musl-armhf.so.1`),
-so a dynamically linked SDK binary does not start here. Link it statically
-(`-static`) and `put` it under `vibe/`.
+`get_sdk_link` gives the download). It is built like this container (musl, hard float,
+`ld-musl-armhf.so.1`), so a program that only needs the C library runs as built. `put` it
+under `vibe/` with mode `0755`; `put` any other library it needs from the SDK's sysroot
+into `usr/lib/`, or link it statically (`-static`).
 
 ### Output
 What `/vibe/start` prints goes to the container's console log, `pv-vibe-bench/lxc/console.log`.
