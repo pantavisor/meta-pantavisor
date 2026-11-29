@@ -1,7 +1,7 @@
 LICENSE = "MIT"
 LIC_FILES_CHKSUM ?= "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
 
-inherit deploy kernel-artifact-names pvr-ca image-artifact-names pv-trust
+inherit deploy kernel-artifact-names pvr-ca image-artifact-names pv-trust pv-build-info
 
 do_compile[prefuncs] += " \
 	pv_trust_check \
@@ -87,44 +87,6 @@ PV_BSP_SRC_PVR ??= ""
 # The signed parts, so an update brings the signature that covers them.
 PV_BSP_SRC_PVR_PARTS ??= "bsp,_sigs/bsp.json,device.json"
 
-def pv_layer_revisions(d):
-    try:
-        import oe.buildcfg
-        return oe.buildcfg.get_layer_revisions(d)
-    except ImportError:
-        pass
-    # kirkstone has no oe.buildcfg; same tuples from metadata_scm.bbclass.
-    import subprocess
-    revisions = []
-    for path in (d.getVar('BBLAYERS') or '').split():
-        try:
-            subprocess.check_output(
-                'cd %s; export PSEUDO_UNLOAD=1; set -e; '
-                'git diff --quiet --no-ext-diff; '
-                'git diff --quiet --no-ext-diff --cached' % path,
-                shell=True, stderr=subprocess.STDOUT)
-            modified = ''
-        except subprocess.CalledProcessError:
-            modified = ' -- modified'
-        revisions.append((path, os.path.basename(path),
-                          base_get_metadata_git_branch(path, d).strip(),
-                          base_get_metadata_git_revision(path, d), modified))
-    return revisions
-
-def pv_bsp_layers(d):
-    # kas lists this layer as "${TOPDIR}/..", which oe.buildcfg names "..".
-    self_path = os.path.realpath(d.getVar('META_PANTAVISOR_BASE'))
-    layers = {}
-    for path, name, branch, revision, modified in pv_layer_revisions(d):
-        if os.path.realpath(path) == self_path:
-            name = 'meta-pantavisor'
-        layers[name] = {
-            'branch': branch,
-            'revision': revision,
-            'modified': bool(modified),
-        }
-    return layers
-
 def pv_bsp_kernel_versions(d):
     # Written by the kernel's do_package; linux-dummy has none.
     path = os.path.join(d.getVar('PKGDATA_DIR'), 'kernel-depmod', 'kernel-abiversion')
@@ -164,13 +126,10 @@ python pv_bsp_gen_build_json() {
     import json
 
     compiler = d.getVar('CC').split() + ['--version']
-    build = {
-        # The pv-manifest CI's keys, which the Hub device page reads unguarded:
-        # without them it fails to render. do_compile adds pvrversion.
-        'gitdescribe': d.getVar('DISTRO_VERSION'),
-        'platform': d.getVar('MACHINE'),
-        'target': d.getVar('TARGET_SYS'),
-        'pv_build_origin': 'yocto',
+    # The pv-manifest CI's keys, which the Hub device page reads unguarded:
+    # without them it fails to render. do_compile adds pvrversion.
+    build = pv_build_common(d)
+    build.update({
         'bsp': {
             'name': d.expand('${PN}-${MACHINE}-${TCLIBC}'),
             'machine': d.getVar('MACHINE'),
@@ -189,7 +148,6 @@ python pv_bsp_gen_build_json() {
             'libc': d.getVar('TCLIBC'),
             'target': d.getVar('TARGET_SYS'),
         },
-        'layers': pv_bsp_layers(d),
         # Everything installed in the initramfs, so also pantavisor, lxc and libc.
         'packages': pv_bsp_packages(d),
         'updates': {
@@ -197,7 +155,7 @@ python pv_bsp_gen_build_json() {
             'source': d.getVar('PV_BSP_UPDATES_SOURCE'),
             'docs': d.getVar('PV_BSP_UPDATES_DOCS'),
         },
-    }
+    })
     with open(d.expand('${WORKDIR}/bsp-build.json'), 'w') as f:
         json.dump(build, f, indent=4, sort_keys=True)
 }
