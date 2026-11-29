@@ -1,0 +1,2 @@
+Put an executable /vibe/start here. The container runs it on every start.
+Web pages for busybox httpd go in /vibe/www.
