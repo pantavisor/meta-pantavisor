@@ -13,6 +13,9 @@ header:
 machine: raspberrypi
 
 local_conf_header:
+  devmode: |
+    # rpiab re-arms the try-boot, so devmode reboots work
+    PANTAVISOR_FEATURES:append = " devmode"
   multi: |
     BBMULTICONFIG = "rpi-kernel rpi-kernel7 rpi-kernel7l rpi-kernel8 rpi-kernel_2712"
   rpi-tryboot-system: |
