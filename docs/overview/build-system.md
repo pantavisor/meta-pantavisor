@@ -143,6 +143,7 @@ Controls which optional Pantavisor components are compiled in and installed. Def
 | `xconnect-dbus-systembus` | D-Bus system bus support for xconnect |
 | `container-mdev` | Per-container mdev device-node hook (runs an mdev LXC mount hook on each container start) |
 | `rngdaemon` | Random number generator daemon |
+| `devmode` | Allows [devmode](../../pantavisor/overview/devmode.md) by writing `PV_DEVMODE_ALLOWED=1` to `/etc/pantavisor.config`. Off by default; the kas files turn it on for the machines in [Devmode support per machine](#devmode-support-per-machine) |
 | `squash-lz4` | LZ4 squashfs compression |
 | `squash-zstd` | Zstd squashfs compression |
 | `rpi-tryboot` | Raspberry Pi A/B boot partition support |
@@ -162,6 +163,35 @@ Controls which optional Pantavisor components are compiled in and installed. Def
 **Default**: `dm-crypt dm-verity autogrow runc tailscale debug rngdaemon pvcontrol xconnect xconnect-dbus-systembus container-mdev lxc-stable`
 
 > **Caution**: `rngdaemon` appears in the default string, but nothing in the layer gates on that token — `pantavisor-initramfs.bb` checks for a feature named `rngd` instead. Append `rngd` explicitly if you need the RNG daemon.
+
+### Devmode support per machine
+
+Devmode needs a requested reboot to come back into the devmode revision, so the
+bootloader has to let Pantavisor re-arm the try-boot. The `devmode` feature is
+therefore on only where that works:
+
+| Machines | Bootloader | try-boot state in `pv.env` | `devmode` | Why |
+|----------|-----------|----------------------------|-----------|-----|
+| `rpi` (`kas/machines/rpi.yaml`) | `rpiab` (tryboot) | n/a | on | Pantavisor re-arms the rpiab try-boot |
+| `docker-*` (appengine) | `uboot.txt` | n/a | off | the re-arm is supported, but the appengine reads `/etc/pantavisor-appengine.config`, which the feature does not write yet; pvtests turn devmode on per test |
+| `colibri-imx6ull` | U-Boot on UBI | no (UBI never saves `pv.env`) | off | no try-boot state is kept |
+| `jetson-nano-devkit` | U-Boot, `boot.cmd.jetson-nano` | no (raw sectors) | off | different state store |
+| `rockchip-nanopi-m4`, `rockchip-orangepi-5b`, `rockchip-rk3328-evb`, `rockchip-rk3399pro-evb` | U-Boot, `boot.cmd.pvgeneric`, mmc | yes | off | supported by the bootloader (`pv.rockchip.cfg` enables the ext4 write for `pv.env`), not yet tested on a board; turn it on with `PANTAVISOR_FEATURES:append = " devmode"` once tested |
+| all other machines | U-Boot, `boot.cmd.pvgeneric` | saved, but U-Boot write support not confirmed in the layer | off | turn on once checked |
+
+Turn it on for another board once its bootloader supports the re-arm, in the
+machine's kas file or your own `local_conf_header`:
+
+```bitbake
+PANTAVISOR_FEATURES:append = " devmode"
+```
+
+On U-Boot boards, check that the boot script passes where `pv.env` is:
+`tr ' ' '\n' < /proc/cmdline | grep PV_BOOTLOADER_TRYING_ENV` (see [boot flow](boot-flow.md)).
+On a built image, check the feature with `grep PV_DEVMODE_ALLOWED /etc/pantavisor.config`.
+Turn it off again with `PANTAVISOR_FEATURES:remove = " devmode"`. An explicit
+`PANTAVISOR_CONFIG[PV_DEVMODE_ALLOWED] = "0"` or `"1"` always wins over the
+feature.
 
 ### Selecting the LXC runtime
 

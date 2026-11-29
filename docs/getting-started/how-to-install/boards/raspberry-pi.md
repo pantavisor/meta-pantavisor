@@ -39,6 +39,29 @@ Raspberry Pi images use the firmware's **tryboot** mechanism
 automatic fallback. See the [build system overview](/meta-pantavisor/overview/build-system) for
 how the `rpi-tryboot` images are assembled.
 
+## Devmode
+
+[Devmode](../../../../pantavisor/overview/devmode.md) is allowed on this image:
+the `rpi` machine turns on the `devmode` entry in `PANTAVISOR_FEATURES`
+because the `rpiab` bootloader brings a requested reboot back into the devmode
+revision. The feature writes `PV_DEVMODE_ALLOWED=1` to
+`/etc/pantavisor.config`. Nothing extra is needed for the Raspberry Pi.
+Anything that can reach pv-ctrl with the `mgmt` role (a management container,
+the debug shell, or the device's Hub owner through the device's Hub link) can
+enter devmode and change container files on the device. Check it on the
+device:
+
+```bash
+pvcontrol conf ls | tr ',' '\n' | grep -A3 PV_DEVMODE_ALLOWED
+```
+
+To build an image where devmode is refused, remove the feature in your kas
+`local_conf_header`:
+
+```bitbake
+PANTAVISOR_FEATURES:remove = " devmode"
+```
+
 ## Serial console
 
 Connect a USB-to-TTL adapter to the GPIO header: GPIO14 (TX) → adapter RX,
