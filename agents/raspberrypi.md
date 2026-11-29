@@ -44,8 +44,9 @@ another base.
    jq -r 'to_entries[]|select(.key|startswith("bsp/"))|select(.value|type=="string")|"\(.key) \(.value)"' .pvr/json |
      while read k s; do mkdir -p "$(dirname "$k")"; [ "$s" = "$new" ] && cp ../boot.new.img.gz "$k" || pvcontrol objects get $s > "$k"; done
    pvr sig download && pvr sig up; pvr sig ls bsp >/dev/null && echo SIGNED
-   jq --slurpfile s _sigs/bsp.json '."_sigs/bsp.json"=$s[0]' .pvr/json > ../state.new.json
+   jq -c --slurpfile s _sigs/bsp.json '."_sigs/bsp.json"=$s[0]' .pvr/json > ../state.new.json
    ```
+   Write the state compact (`jq -c`): a pretty-printed state fails the signature check when it is stored.
    `pvr sig up` complains about the other parts' missing files; only `_sigs/bsp.json` matters.
    Run it in the background: the `bsp/` objects are about 160 MB.
 6. In `pvr-sdk`, store and boot it:
