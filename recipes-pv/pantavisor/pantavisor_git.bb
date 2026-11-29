@@ -75,6 +75,10 @@ python () {
     # an explicit PANTAVISOR_CONFIG[PV_SYSTEM_CGROUP_VERSION] wins over the default
     flags = dict(d.getVarFlags('PANTAVISOR_CONFIG') or {})
     flags.setdefault('PV_SYSTEM_CGROUP_VERSION', d.getVar('PANTAVISOR_CGROUP_VERSION'))
+    # devmode feature: allow devmode in /etc/pantavisor.config; an explicit
+    # PANTAVISOR_CONFIG[PV_DEVMODE_ALLOWED] wins
+    if bb.utils.contains('PANTAVISOR_FEATURES', 'devmode', True, False, d):
+        flags.setdefault('PV_DEVMODE_ALLOWED', '1')
     overrides = []
     for key, val in sorted(flags.items()):
         overrides.append("%s=%s" % (key, d.expand(val)))

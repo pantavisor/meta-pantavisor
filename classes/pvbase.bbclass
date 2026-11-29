@@ -15,6 +15,10 @@ PANTAVISOR_FEATURES ??= " \
 "
 
 # Available, off by default:
+# devmode: writes PV_DEVMODE_ALLOWED=1 to /etc/pantavisor.config. Enabled per
+# machine in kas/machines/ and kas/platforms/, only where a requested reboot
+# comes back into the devmode revision.
+# PANTAVISOR_FEATURES:append = " devmode"
 # PANTAVISOR_FEATURES:append = " console-logging"
 # PM wakelocks + autosleep
 # PANTAVISOR_FEATURES:append = " wakelocks"
