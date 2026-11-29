@@ -378,6 +378,7 @@ which is why this lives in a separate file.
 | `toolchain` | `compiler_version` (first line of `${CC} --version`), `libc` (`TCLIBC`) and `target` triplet |
 | `layers` | `branch`, `revision` and `modified` for each layer in `BBLAYERS` |
 | `sdk` | The release SDK that matches this build, see [Release SDK in build.json](#release-sdk-in-buildjson). Left out when none fits |
+| `instructions` | Markdown for coding tools, see [Instructions for coding tools](#instructions-for-coding-tools). Left out when empty |
 | `packages` | Name and version of every package in the initramfs |
 | `updates` | `releases`, `source` and `docs` URLs |
 
@@ -442,6 +443,34 @@ resolves it to a download.
 Read it from a running device with `pvcontrol steps get current` (the
 `bsp/build.json` and `<name>/build.json` entries of the state), or from a
 build's export as shown above.
+
+### Instructions for coding tools
+
+`bsp/build.json` carries `instructions`: Markdown for the coding tool that works
+on the device. The device reports it as device-meta
+`pantavisor.sdk.instructions`, and the Hub returns it as `instructions` in
+`get_devmode_context`. It is part of the signed revision.
+
+Each fragment in `PV_AGENTS` becomes a `## <title>` section: the title is the
+fragment's first-line heading, or the file name when it has none. This layer's
+own `agents/pantavisor.md` comes first and `agents/raspberrypi.md` is added on
+Raspberry Pi machines. `@MACHINE@` and the other names in `PV_AGENTS_VARS`
+(default `MACHINE DISTRO_VERSION`) are replaced in the text. The BSP is rebuilt
+when a fragment changes.
+
+A BSP layer adds its own fragment in its `conf/layer.conf`:
+
+```bitbake
+PV_AGENTS_DIR_mybsp := "${LAYERDIR}/agents"
+PV_AGENTS:append:myboard = " ${PV_AGENTS_DIR_mybsp}/myboard.md"
+```
+
+Drop this layer's general fragment with `PV_AGENTS_DEFAULT = "0"`. Read the
+result from a running device:
+
+```bash
+pvcontrol steps get current | jq -r '."bsp/build.json".instructions'
+```
 
 ## Supported Yocto Releases
 

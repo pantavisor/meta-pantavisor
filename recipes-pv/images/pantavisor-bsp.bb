@@ -1,14 +1,15 @@
 LICENSE = "MIT"
 LIC_FILES_CHKSUM ?= "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
 
-inherit deploy kernel-artifact-names pvr-ca image-artifact-names pv-trust pv-build-info
+inherit deploy kernel-artifact-names pvr-ca image-artifact-names pv-trust pv-build-info pv-agents
 
 do_compile[prefuncs] += " \
 	pv_trust_check \
 	pv_bsp_gen_src_json \
 	pv_bsp_gen_build_json \
 "
-do_compile[vardeps] += "PV_TRUST_DIR PV_OEM_NAME PV_SIGN_PLATFORM_KEY PV_SIGN_PLATFORM_X5C PV_SIGN_OEM_KEY PV_SIGN_OEM_X5C"
+do_compile[vardeps] += "PV_AGENTS PV_AGENTS_DEFAULT PV_AGENTS_VARS ${PV_AGENTS_VARS} PV_TRUST_DIR PV_OEM_NAME PV_SIGN_PLATFORM_KEY PV_SIGN_PLATFORM_X5C PV_SIGN_OEM_KEY PV_SIGN_OEM_X5C"
+do_compile[file-checksums] += "${@pv_agents_checksums(d)}"
 do_compile[file-checksums] += "${@' '.join('%s:True' % f for f in (d.getVar(v) for v in 'PV_SIGN_PLATFORM_KEY PV_SIGN_PLATFORM_X5C'.split()) if f)}"
 
 DEPENDS:append = " \
@@ -156,6 +157,9 @@ python pv_bsp_gen_build_json() {
             'docs': d.getVar('PV_BSP_UPDATES_DOCS'),
         },
     })
+    instructions = pv_agents_text(d)
+    if instructions:
+        build['instructions'] = instructions
     with open(d.expand('${WORKDIR}/bsp-build.json'), 'w') as f:
         json.dump(build, f, indent=4, sort_keys=True)
 }
