@@ -1,5 +1,5 @@
 PANTAVISOR_BRANCH ??= "master"
 PANTAVISOR_URI = "git://github.com/pantavisor/pantavisor.git;protocol=https"
-PANTAVISOR_SRCREV = "97545b803a321d8441692e084b49a891c5d826e9"
+PANTAVISOR_SRCREV = "14916a955dcacdc9ab04a8a9d80f15b370bf539d"
 
 PV = "031+git0"
