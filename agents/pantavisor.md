@@ -7,7 +7,7 @@ session; a reboot into the committed revision, or `dev_end` with `discard`, drop
 ### How to approach a change
 1. Change a container that is installed: in devmode with `apply_changes` and `exec`. This is
    the normal case.
-2. If none fits, add a container that already exists: the `pv-vibe-space` container, if the
+2. If none fits, add a container that already exists: the `pv-vibe-bench` container, if the
    device has it (an empty container meant to be filled in devmode; see its own section); a
    container from another revision or device (`plan_revision` with a copy operation); or one
    of the account's apps (`list_apps`).
