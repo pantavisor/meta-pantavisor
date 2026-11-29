@@ -11,6 +11,7 @@ l 0777 0 0 /bin/ascii -> /bin/busybox.nosuid
 l 0777 0 0 /bin/ash -> /bin/busybox.nosuid
 l 0777 0 0 /bin/awk -> /bin/busybox.nosuid
 l 0777 0 0 /bin/base32 -> /bin/busybox.nosuid
+l 0777 0 0 /bin/base64 -> /bin/busybox.nosuid
 l 0777 0 0 /bin/basename -> /bin/busybox.nosuid
 l 0777 0 0 /bin/bc -> /bin/busybox.nosuid
 l 0777 0 0 /bin/busybox -> busybox.nosuid
@@ -25,6 +26,7 @@ l 0777 0 0 /bin/clear -> /bin/busybox.nosuid
 l 0777 0 0 /bin/cp -> /bin/busybox.nosuid
 l 0777 0 0 /bin/crc32 -> /bin/busybox.nosuid
 l 0777 0 0 /bin/cttyhack -> /bin/busybox.nosuid
+l 0777 0 0 /bin/cut -> /bin/busybox.nosuid
 l 0777 0 0 /bin/date -> /bin/busybox.nosuid
 l 0777 0 0 /bin/dd -> /bin/busybox.nosuid
 l 0777 0 0 /bin/deallocvt -> /bin/busybox.nosuid
@@ -79,6 +81,7 @@ l 0777 0 0 /bin/sed -> /bin/busybox.nosuid
 l 0777 0 0 /bin/setfattr -> /bin/busybox.nosuid
 l 0777 0 0 /bin/setpriv -> /bin/busybox.nosuid
 l 0777 0 0 /bin/sh -> /bin/busybox.nosuid
+l 0777 0 0 /bin/sha256sum -> /bin/busybox.nosuid
 l 0777 0 0 /bin/shred -> /bin/busybox.nosuid
 l 0777 0 0 /bin/sleep -> /bin/busybox.nosuid
 l 0777 0 0 /bin/sort -> /bin/busybox.nosuid
@@ -89,6 +92,7 @@ l 0777 0 0 /bin/svc -> /bin/busybox.nosuid
 l 0777 0 0 /bin/svok -> /bin/busybox.nosuid
 l 0777 0 0 /bin/sync -> /bin/busybox.nosuid
 l 0777 0 0 /bin/tail -> /bin/busybox.nosuid
+l 0777 0 0 /bin/tar -> /bin/busybox.nosuid
 l 0777 0 0 /bin/telnet -> /bin/busybox.nosuid
 l 0777 0 0 /bin/top -> /bin/busybox.nosuid
 l 0777 0 0 /bin/touch -> /bin/busybox.nosuid
