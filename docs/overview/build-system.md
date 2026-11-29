@@ -377,6 +377,7 @@ which is why this lives in a separate file.
 | `kernel` | `provider` and `versions`: one entry per shipped kernel, so several on `rpi-tryboot` and none on `linux-dummy` |
 | `toolchain` | `compiler_version` (first line of `${CC} --version`), `libc` (`TCLIBC`) and `target` triplet |
 | `layers` | `branch`, `revision` and `modified` for each layer in `BBLAYERS` |
+| `sdk` | The release SDK that matches this build, see [Release SDK in build.json](#release-sdk-in-buildjson). Left out when none fits |
 | `packages` | Name and version of every package in the initramfs |
 | `updates` | `releases`, `source` and `docs` URLs |
 
@@ -402,6 +403,45 @@ pvcontrol steps get current
 
 A downstream BSP points `updates` at its own release channel by setting
 `PV_BSP_UPDATES_RELEASES`, `PV_BSP_UPDATES_SOURCE` and `PV_BSP_UPDATES_DOCS`.
+
+#### Container `build.json`
+
+Every container built with `container-pvrexport.bbclass` carries a
+`<name>/build.json` with the same facts, covered by the container's signature.
+Recipes that write their own `pvpkg.json` still get it. It has `gitdescribe`,
+`platform`, `target`, `pv_build_origin`, `layers` and `sdk` as above, plus
+`container` (`name`, `machine`, `architecture`, `version`, `distro`,
+`yocto_release`) and `toolchain` (`libc` and `target`; no `compiler_version`,
+because a container's image recipe does not build the compiler).
+
+```sh
+tar xzOf build/tmp-scarthgap/deploy/images/<machine>/pv-avahi.pvrexport.tgz json \
+  | jq '."pv-avahi/build.json".sdk'
+```
+
+#### Release SDK in build.json
+
+The `sdk` block names the [Pantavisor SDK](pantavisor-sdk.md) release that
+matches the build. The device only reports the name; the Hub's `get_sdk_link`
+resolves it to a download.
+
+```json
+{"kind": "pantavisor", "release": "031", "describe": "031-20-g2e0cbb65", "platform": "linux/arm/v6", "installer": "pv-sdk-031-armv6.sh"}
+```
+
+- `release` is the numbered tag the build descends from (`031`, or `031-rc13`
+  on a release candidate); `describe` is the full `DISTRO_VERSION`. A build
+  with no such tag in reach (a bare commit hash) has no `sdk` block.
+- `platform` follows `TARGET_ARCH`: `x86_64` is `linux/amd64`, `aarch64` is
+  `linux/arm64` and an `arm` build with the `armv6` tune is `linux/arm/v6`.
+  Release SDKs are built only for those three, from the `docker-<arch>`
+  machines in `sdk_machines` of `.github/machines.json`, so armv7 machines
+  (cortexa7 and the like) and glibc builds have no `sdk` block.
+- `installer` is the file name under `<release>/sdk/` in `releases.json`.
+
+Read it from a running device with `pvcontrol steps get current` (the
+`bsp/build.json` and `<name>/build.json` entries of the state), or from a
+build's export as shown above.
 
 ## Supported Yocto Releases
 

@@ -10,7 +10,9 @@ IMAGE_CLASSES:remove = "image_populate_mfgtool"
 IMAGE_TYPES += " pvrexportit "
 IMAGE_FSTYPES:append = " pvrexportit "
 
-inherit pvr-ca dockerarch pv-trust
+inherit pvr-ca dockerarch pv-trust pv-build-info
+
+do_image_pvrexportit[prefuncs] += "pv_container_gen_build_json"
 
 do_image_pvrexportit[prefuncs] += "pv_trust_check"
 do_image_pvrexportit[vardeps] += "PV_TRUST_DIR PV_OEM_NAME PV_SIGN_PLATFORM_KEY PV_SIGN_PLATFORM_X5C PV_SIGN_OEM_KEY PV_SIGN_OEM_X5C"
@@ -147,6 +149,7 @@ fakeroot IMAGE_CMD:pvrexportit(){
         --format-options="${PVR_FORMAT_OPTS} -e lib/modules -e lib/firmware " \
         ${PVR_APP_NAME}
     pvr_app_postprocess
+    cp ${WORKDIR}/container-build.json ${PVR_APP_NAME}/build.json
     pvr add
     pvr commit
     if [ -f ${WORKDIR}/${PN}.mdev.json ]; then
