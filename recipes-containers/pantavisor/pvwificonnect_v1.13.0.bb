@@ -111,3 +111,5 @@ pvr_app_postprocess() {
 }
 
 # do_deploy hook for pvroot-image consumption is provided by container-pvrexport
+
+PV_CONTAINER_AGENTS = "${PV_AGENTS_DIR_pantavisor}/containers/pvwificonnect.md"

@@ -502,6 +502,28 @@ result from a running device:
 pvcontrol steps get current | jq -r '."bsp/build.json".instructions'
 ```
 
+A container carries its own instructions the same way. Name the fragments in
+`PV_CONTAINER_AGENTS` on the container recipe (absolute paths, empty by
+default):
+
+```bitbake
+PV_CONTAINER_AGENTS = "${THISDIR}/files/AGENTS.md"
+```
+
+The rules are the same as for `PV_AGENTS`, except that this layer's general
+fragment is not added (that one belongs to the BSP) and a fragment's first-line
+heading is dropped instead of becoming a `##` section: the fragment bodies
+follow one another, separated by a blank line. The text goes into the
+container's `<name>/build.json` as `instructions`, and the key is left out when
+the list is empty. The container is rebuilt when a fragment changes. The device
+lists each container's text after the BSP's and adds the heading
+`## Container <name>`, so write container fragments with `###` headings.
+Read it from a running device:
+
+```bash
+pvcontrol steps get current | jq -r '."<name>/build.json".instructions'
+```
+
 ## Supported Yocto Releases
 
 | Release | Status |
