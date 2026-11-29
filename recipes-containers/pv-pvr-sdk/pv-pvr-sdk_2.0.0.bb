@@ -135,3 +135,5 @@ PVR_APP_ADD_EXTRA_ARGS += " \
 PVR_SIG_ADD_ARGS = "--part ${PVR_APP_NAME}"
 
 # do_deploy hook for pvroot-image consumption is provided by container-pvrexport
+
+PV_CONTAINER_AGENTS = "${PV_AGENTS_DIR_pantavisor}/containers/pvr-sdk.md"

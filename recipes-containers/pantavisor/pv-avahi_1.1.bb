@@ -65,3 +65,5 @@ set_hostname() {
     echo "${PN}" > ${IMAGE_ROOTFS}${sysconfdir}/hostname
     sed -i "s/^127.0.1.1.*/127.0.1.1 ${PN}/" ${IMAGE_ROOTFS}${sysconfdir}/hosts
 }
+
+PV_CONTAINER_AGENTS = "${PV_AGENTS_DIR_pantavisor}/containers/pv-avahi.md"

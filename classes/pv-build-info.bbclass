@@ -102,6 +102,9 @@ python pv_container_gen_build_json() {
         'libc': d.getVar('TCLIBC'),
         'target': d.getVar('TARGET_SYS'),
     }
+    instructions = pv_agents_text(d, 'PV_CONTAINER_AGENTS')
+    if instructions:
+        build['instructions'] = instructions
     with open(d.expand('${WORKDIR}/container-build.json'), 'w') as f:
         json.dump(build, f, indent=4, sort_keys=True)
 }

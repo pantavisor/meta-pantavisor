@@ -34,26 +34,36 @@
 #   PV_AGENTS:append = " /home/me/notes/AGENTS.md"
 #
 # The BSP is rebuilt when a fragment changes.
+#
+# A container recipe names its own fragments in PV_CONTAINER_AGENTS, with the
+# same rules, except that there is no general fragment and no section title:
+# the first-line heading is dropped and the fragment bodies follow one another
+# with a blank line between. They are written into the container's build.json
+# as `instructions`, and the device adds the heading "## Container <name>", so
+# write them with "###" headings:
+#
+#   PV_CONTAINER_AGENTS = "${THISDIR}/files/AGENTS.md"
 
 PV_AGENTS ?= ""
 PV_AGENTS_DEFAULT ?= "1"
 PV_AGENTS_VARS ?= "MACHINE DISTRO_VERSION"
+PV_CONTAINER_AGENTS ?= ""
 
-def pv_agents_list(d):
+def pv_agents_list(d, var="PV_AGENTS"):
     files = []
-    if d.getVar("PV_AGENTS_DEFAULT") != "0":
+    if var == "PV_AGENTS" and d.getVar("PV_AGENTS_DEFAULT") != "0":
         files.append(d.getVar("META_PANTAVISOR_BASE") + "/agents/pantavisor.md")
-    for f in (d.getVar("PV_AGENTS") or "").split():
+    for f in (d.getVar(var) or "").split():
         if f not in files:
             files.append(f)
     return files
 
-def pv_agents_checksums(d):
-    return " ".join("%s:True" % f for f in pv_agents_list(d))
+def pv_agents_checksums(d, var="PV_AGENTS"):
+    return " ".join("%s:True" % f for f in pv_agents_list(d, var))
 
-def pv_agents_text(d):
+def pv_agents_text(d, var="PV_AGENTS"):
     import os, re
-    files = pv_agents_list(d)
+    files = pv_agents_list(d, var)
     names = (d.getVar("PV_AGENTS_VARS") or "").split()
     def value(m):
         name = m.group(1)
@@ -62,7 +72,7 @@ def pv_agents_text(d):
     sections = []
     for f in files:
         if not os.path.isabs(f) or not os.path.isfile(f):
-            bb.fatal("PV_AGENTS: %s is not an absolute path to a file" % f)
+            bb.fatal("%s: %s is not an absolute path to a file" % (var, f))
         with open(f, encoding="utf-8") as fh:
             lines = fh.read().splitlines()
         title = os.path.splitext(os.path.basename(f))[0]
@@ -70,5 +80,7 @@ def pv_agents_text(d):
             title = re.sub(r"^#+\s+", "", lines[0]).strip()
             lines = lines[1:]
         body = re.sub(r"@([A-Za-z0-9_]+)@", value, "\n".join(lines)).strip("\n")
-        sections.append("## %s\n\n%s\n" % (title, body))
+        if var == "PV_AGENTS":
+            body = "## %s\n\n%s" % (title, body)
+        sections.append(body + "\n")
     return "\n".join(sections)
