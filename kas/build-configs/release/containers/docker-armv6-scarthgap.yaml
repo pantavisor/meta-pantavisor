@@ -49,6 +49,9 @@ local_conf_header:
         PACKAGE_CLASSES = "package_rpm"
     panta-base: |
         TMPDIR = "${TOPDIR}/tmp-${DISTRO_CODENAME}"
+        # musl, like the Raspberry Pi image and the release SDK, so armv6
+        # containers share their ABI (ld-musl-armhf.so.1).
+        TCLIBC = "musl"
     pantavisor-system: |
         DISTRO_FEATURES:append = " pantavisor-appengine "
         PANTAVISOR_FEATURES:append = " dm-crypt"
