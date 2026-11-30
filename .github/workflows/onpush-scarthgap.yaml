@@ -33,7 +33,7 @@ concurrency:
 
 jobs:
   check-draft:
-    runs-on: [pvtest-runner]
+    runs-on: self-hosted
     container:
       image: ghcr.io/pantacor/kas/kas:next-v7
       options: --user root
@@ -88,7 +88,7 @@ jobs:
   scope-docker:
     needs: check-draft
     if: needs.check-draft.outputs.is_draft != 'true'
-    runs-on: [pvtest-runner]
+    runs-on: self-hosted
     container:
       image: ghcr.io/pantacor/kas/kas:next-v7
       options: --user root
@@ -171,7 +171,7 @@ jobs:
   summary:
     needs: [check-draft, build-hw, build-docker]
     if: always()
-    runs-on: [pvtest-runner]
+    runs-on: self-hosted
     container:
       image: ghcr.io/pantacor/kas/kas:next-v7
       options: --user root

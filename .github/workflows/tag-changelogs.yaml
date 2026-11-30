@@ -34,7 +34,7 @@ on:
 jobs:
   changelog:
     name: "changelog (${{ github.event.inputs.tag || github.event.workflow_run.head_branch }})"
-    runs-on: ["pvtest-runner"]
+    runs-on: self-hosted
     container:
       image: ghcr.io/pantacor/kas/kas:next-v7
       options: --user root

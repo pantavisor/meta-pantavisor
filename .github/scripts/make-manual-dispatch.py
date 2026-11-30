@@ -43,7 +43,7 @@ on:
 
 jobs:
   resolve:
-    runs-on: ["pvtest-runner"]
+    runs-on: self-hosted
     container:
       image: ghcr.io/pantacor/kas/kas:next-v7
       options: --user root
