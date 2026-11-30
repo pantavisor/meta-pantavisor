@@ -113,6 +113,10 @@ jobs:
           sparse-checkout: .github/scripts
           persist-credentials: false
           path: src
+      # The runner keeps its workspace: an sdk/ left by another SDK's publish
+      # would add its installer to this one.
+      - name: Clear old installers
+        run: rm -rf sdk
       - uses: actions/download-artifact@v7
         with:
           name: pv-sdk-${{ inputs.sdk_name }}
@@ -125,4 +129,5 @@ jobs:
           TAG: ${{ github.ref_name }}
           SDK_NAME: ${{ inputs.sdk_name }}
         run: |
-          src/.github/scripts/upload-sdk.sh upload "$AWS_S3_BUCKET" "$TAG" "$SDK_NAME" sdk/*.sh
+          # The name the build job gave the installer
+          src/.github/scripts/upload-sdk.sh upload "$AWS_S3_BUCKET" "$TAG" "$SDK_NAME" "sdk/pv-sdk-${TAG//\//-}-$SDK_NAME.sh"
