@@ -38,9 +38,9 @@ jobs:
     container:
       image: ghcr.io/pantacor/kas/kas:next-v7
       options: --user root
-      defaults:
-        run:
-          shell: bash
+    defaults:
+      run:
+        shell: bash
     if: >-
       github.event_name == 'workflow_dispatch' ||
       startsWith(github.event.workflow_run.head_branch, '0')

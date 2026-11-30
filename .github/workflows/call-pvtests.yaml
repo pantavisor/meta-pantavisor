@@ -32,9 +32,9 @@ jobs:
     container:
       image: ghcr.io/pantacor/kas/kas:next-v7
       options: --user root
-      defaults:
-        run:
-          shell: bash
+    defaults:
+      run:
+        shell: bash
     outputs:
       models: ${{ steps.models.outputs.list }}
       hubs: ${{ steps.hubs.outputs.list }}

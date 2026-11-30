@@ -20,9 +20,9 @@ jobs:
     container:
       image: ghcr.io/pantacor/kas/kas:next-v7
       options: --user root
-      defaults:
-        run:
-          shell: bash
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Checkout the tagged commit
         uses: actions/checkout@v6
