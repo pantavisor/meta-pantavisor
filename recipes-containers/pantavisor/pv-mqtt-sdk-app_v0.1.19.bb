@@ -23,7 +23,7 @@ S = "${WORKDIR}"
 # do_fetch. Keep it on the commit the ${PV} tag points to (the ^{} entry of
 # git ls-remote for an annotated tag).
 SRC_URI = "git://github.com/pantavisor/pv-mqtt-sdk.git;protocol=https;branch=main;destsuffix=src/${GO_IMPORT}"
-SRCREV = "745dbb5569f90d5bfae01bd9cbbc93c4f05d6f11"
+SRCREV = "84e7bc7eca2f9a27abc1ae5981d99c1a7608f5b0"
 
 GO_IMPORT = "github.com/pantavisor/pv-mqtt-sdk"
 export GO111MODULE = "on"
