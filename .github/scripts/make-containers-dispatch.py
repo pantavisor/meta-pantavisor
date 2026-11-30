@@ -72,6 +72,10 @@ jobs:
     container:
       image: ghcr.io/pantacor/kas/kas:next-v7
       options: --user root
+    env:
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
     defaults:
       run:
         shell: bash
@@ -129,6 +133,9 @@ jobs:
     permissions:
       actions: write
     env:
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
       COMBINED: build-containers-${{{{ inputs.machine }}}}-{branch}
     steps:
       - uses: actions/download-artifact@v7
