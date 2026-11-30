@@ -38,6 +38,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+          persist-credentials: false
       - id: detect
         env:
           GH_TOKEN: ${{ github.token }}

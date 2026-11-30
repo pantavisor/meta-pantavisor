@@ -72,3 +72,9 @@ jobs:
           else
             echo "No changes to commit."
           fi
+
+      # The checkout keeps its token in .git/config for the push above; this
+      # runner's workspace outlives the job, so drop it.
+      - name: Remove the checkout credentials
+        if: always()
+        run: git config --local --unset-all http.https://github.com/.extraheader || true

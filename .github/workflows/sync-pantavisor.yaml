@@ -18,6 +18,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           ref: ${{ github.ref }}
+          persist-credentials: false
       - name: Sync tag to pantavisor repo
         env:
           GH_TOKEN: ${{ secrets.PANTAVISOR_TAG_SYNC_TOKEN }}
