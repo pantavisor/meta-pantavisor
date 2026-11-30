@@ -19,6 +19,9 @@ on:
 jobs:
   build:
     env:
+     GIT_CONFIG_COUNT: "1"
+     GIT_CONFIG_KEY_0: safe.directory
+     GIT_CONFIG_VALUE_0: "*"
      # Not TMPDIR: that would also become the temp dir of every step run here.
      BUILD_TMPDIR : "tmp-scarthgap-sdk"
     runs-on: ["bsp-builder"]
@@ -102,6 +105,10 @@ jobs:
     container:
       image: ghcr.io/pantacor/kas/kas:next-v7
       options: --user root
+    env:
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
     defaults:
       run:
         shell: bash
