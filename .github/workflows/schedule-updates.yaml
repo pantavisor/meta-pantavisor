@@ -11,7 +11,10 @@ on:
 
 jobs:
   check-and-update:
-    runs-on: ubuntu-latest
+    runs-on: ["pvtest-runner"]
+    container:
+      image: ghcr.io/pantacor/kas/kas:next-v7
+      options: --user root
     steps:
       - uses: actions/checkout@v6
         with:

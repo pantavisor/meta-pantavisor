@@ -33,7 +33,10 @@ concurrency:
 
 jobs:
   check-draft:
-    runs-on: ubuntu-latest
+    runs-on: [pvtest-runner]
+    container:
+      image: ghcr.io/pantacor/kas/kas:next-v7
+      options: --user root
     outputs:
       is_draft: ${{ steps.check.outputs.is_draft }}
     steps:
@@ -85,7 +88,10 @@ jobs:
   scope-docker:
     needs: check-draft
     if: needs.check-draft.outputs.is_draft != 'true'
-    runs-on: ubuntu-latest
+    runs-on: [pvtest-runner]
+    container:
+      image: ghcr.io/pantacor/kas/kas:next-v7
+      options: --user root
     outputs:
       matrix: ${{ steps.pick.outputs.matrix }}
     steps:
@@ -165,7 +171,10 @@ jobs:
   summary:
     needs: [check-draft, build-hw, build-docker]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: [pvtest-runner]
+    container:
+      image: ghcr.io/pantacor/kas/kas:next-v7
+      options: --user root
     steps:
       - name: Build Summary
         env:

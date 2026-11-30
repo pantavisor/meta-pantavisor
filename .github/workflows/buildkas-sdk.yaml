@@ -98,7 +98,10 @@ jobs:
   publish:
     needs: build
     if: inputs.publish
-    runs-on: ubuntu-latest
+    runs-on: ["pvtest-runner"]
+    container:
+      image: ghcr.io/pantacor/kas/kas:next-v7
+      options: --user root
     permissions:
       contents: read
     steps:
