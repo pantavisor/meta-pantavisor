@@ -17,6 +17,9 @@ jobs:
     container:
       image: ghcr.io/pantacor/kas/kas:next-v7
       options: --user root
+      defaults:
+        run:
+          shell: bash
     steps:
       - uses: actions/checkout@v6
 

@@ -37,6 +37,9 @@ jobs:
     container:
       image: ghcr.io/pantacor/kas/kas:next-v7
       options: --user root
+    defaults:
+      run:
+        shell: bash
     outputs:
       is_draft: ${{ steps.check.outputs.is_draft }}
     steps:
@@ -92,6 +95,9 @@ jobs:
     container:
       image: ghcr.io/pantacor/kas/kas:next-v7
       options: --user root
+    defaults:
+      run:
+        shell: bash
     outputs:
       matrix: ${{ steps.pick.outputs.matrix }}
     steps:
@@ -175,6 +181,9 @@ jobs:
     container:
       image: ghcr.io/pantacor/kas/kas:next-v7
       options: --user root
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Build Summary
         env:
