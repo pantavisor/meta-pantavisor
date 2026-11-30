@@ -1,0 +1,68 @@
+From 3f13edd917bd789d515022a428a877a28d1925cf Mon Sep 17 00:00:00 2001
+From: Alexander Sack <alexander.sack@pantacor.com>
+Date: Mon, 30 Nov 2026 09:16:15 +0000
+Subject: [PATCH] fix(docker): replace contained symlinks with ln so fakeroot
+ sees it
+
+ContainSymlinks and RestoreSymlinks removed and created symlinks with
+Go syscalls. Under pseudo, as in a Yocto build, the removal is not seen,
+pseudo keeps the old inode in its database, and when a file of a later
+layer gets that inode pseudo aborts the extraction with a path mismatch.
+Replace the links with ln -sfn, like the other file helpers run commands.
+
+Upstream-Status: Pending
+---
+ libpvr/util.go | 23 +++++++++++++++--------
+ 1 file changed, 15 insertions(+), 8 deletions(-)
+
+diff --git a/libpvr/util.go b/libpvr/util.go
+index 7bb99e33..3fb014c1 100644
+--- a/libpvr/util.go
++++ b/libpvr/util.go
+@@ -234,6 +234,19 @@ func Hardlink(dst, src string) error {
+ 	return ExecCommand(args[0], args[1:]...)
+ }
+ 
++// ReplaceSymlink points the symlink link to target. Like the other file
++// helpers it runs a command instead of a syscall, so a fakeroot such as
++// pseudo sees the link removed: its database otherwise keeps the old inode,
++// and when a later file reuses that inode pseudo aborts.
++func ReplaceSymlink(target, link string) error {
++	ln, err := exec.LookPath(LN_CMD)
++	if err != nil {
++		return err
++	}
++	args := []string{ln, "-sfn", target, link}
++	return ExecCommand(args[0], args[1:]...)
++}
++
+ func RenameFile(src string, dst string) (err error) {
+ 	err = Copy(dst, src)
+ 	if err != nil {
+@@ -919,10 +932,7 @@ func ContainSymlinks(root string, rewritten map[string]ContainedSymlink) error {
+ 		if err != nil {
+ 			return err
+ 		}
+-		if err := os.Remove(link); err != nil {
+-			return err
+-		}
+-		if err := os.Symlink(relative, link); err != nil {
++		if err := ReplaceSymlink(relative, link); err != nil {
+ 			return err
+ 		}
+ 		rewritten[link] = ContainedSymlink{Original: target, Rewritten: relative}
+@@ -991,10 +1001,7 @@ func RestoreSymlinks(rewritten map[string]ContainedSymlink) error {
+ 		if err != nil || target != s.Rewritten {
+ 			continue
+ 		}
+-		if err := os.Remove(link); err != nil {
+-			return err
+-		}
+-		if err := os.Symlink(s.Original, link); err != nil {
++		if err := ReplaceSymlink(s.Original, link); err != nil {
+ 			return err
+ 		}
+ 	}
+-- 
+2.34.1
+

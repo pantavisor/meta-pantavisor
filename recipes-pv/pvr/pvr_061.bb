@@ -20,6 +20,7 @@ S = "${WORKDIR}"
 SRC_URI = " \
         https://github.com/pantavisor/pvr/releases/download/${PV}/pvr.${PV}.src.tar.gz;name=pvr; \
         https://github.com/pantavisor/pvr/releases/download/${PV}/pvr.${PV}.vendor.tar.gz;name=vendor;subdir=src/${GO_IMPORT} \
+        file://0001-fix-docker-replace-contained-symlinks-with-ln-so-fakeroot-sees-it.patch;patchdir=pvr-${PV} \
 "
 
 SRC_URI[pvr.sha256sum] = "82bf42251f074a50ea4ec18d9255dcc97900d58cfcd1e1b25c4c5f74eb34c379"
