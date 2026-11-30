@@ -72,9 +72,9 @@ jobs:
     container:
       image: ghcr.io/pantacor/kas/kas:next-v7
       options: --user root
-      defaults:
-        run:
-          shell: bash
+    defaults:
+      run:
+        shell: bash
     outputs:
       build_target: ${{{{ steps.lookup.outputs.build_target }}}}
       output: ${{{{ steps.lookup.outputs.output }}}}
@@ -121,9 +121,9 @@ jobs:
     container:
       image: ghcr.io/pantacor/kas/kas:next-v7
       options: --user root
-      defaults:
-        run:
-          shell: bash
+    defaults:
+      run:
+        shell: bash
     permissions:
       actions: write
     env:
