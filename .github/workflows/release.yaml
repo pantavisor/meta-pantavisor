@@ -107,7 +107,7 @@ jobs:
   publish-sdks:
     needs: [build, build-sdk]
     if: ${{ !cancelled() }}
-    runs-on: [pvtest-runner]
+    runs-on: self-hosted
     container:
       image: ghcr.io/pantacor/kas/kas:next-v7
       options: --user root
@@ -142,7 +142,7 @@ jobs:
   summary:
     needs: build
     if: always()
-    runs-on: [pvtest-runner]
+    runs-on: self-hosted
     container:
       image: ghcr.io/pantacor/kas/kas:next-v7
       options: --user root
