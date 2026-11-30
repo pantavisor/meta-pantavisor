@@ -1,2 +1,4 @@
 Put an executable /vibe/start here. The container runs it on every start.
-Web pages for busybox httpd go in /vibe/www.
+Web pages for busybox httpd (/sbin/httpd) go in /vibe/www; / is answered by an
+executable /vibe/www/cgi-bin/index.cgi. The container shares the device's
+network: pick a free port.

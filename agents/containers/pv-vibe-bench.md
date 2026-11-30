@@ -5,11 +5,19 @@ For changes to an app that is already installed, work in that container instead.
 
 ### Fill it in devmode
 `apply_changes` on `pv-vibe-bench`: `put` each file under `vibe/`, and `put` `vibe/start`
-with mode `0755`. The container restarts and runs `/vibe/start`. A web page, for example:
-- `vibe/start` (mode `0755`): `#!/bin/sh` then `exec httpd -f -p 8080 -h /vibe/www`
-- `vibe/www/index.html`: the page
+with mode `0755`. The container restarts and runs `/vibe/start`.
 
-The busybox here has `sh` and `httpd` (with CGI), not `nc` or `wget`. Use `exec` to look around.
+The container shares the device's network, so pick a port nothing else uses (8080 is often
+taken) and test it from `pvr-sdk`, which has `curl`: `curl -s http://127.0.0.1:<port>/`.
+A web page with busybox `httpd`, for example:
+- `vibe/start` (mode `0755`): `#!/bin/sh` then `exec httpd -f -p 8090 -h /vibe/www`
+- `vibe/www/cgi-bin/index.cgi` (mode `0755`): answers `/`; it prints
+  `Content-Type: text/html`, an empty line, then the page. This `httpd` does not serve
+  `index.html` for `/`; other static files are served by name (`/page.html`).
+
+The busybox here has `sh` and `httpd` (in `/sbin`, with CGI), and no `nc`, `wget`, `cut` or
+`ip`: in a CGI, read files with the shell (`read up idle < /proc/uptime`). Use `exec` to look
+around.
 
 ### Binaries
 Build them with the SDK named in this container's `build.json` (`sdk`; the Hub's
