@@ -80,6 +80,8 @@ jobs:
       output: ${{{{ steps.lookup.outputs.output }}}}
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - id: lookup
         env:
           CONTAINERS: ${{{{ inputs.containers }}}}

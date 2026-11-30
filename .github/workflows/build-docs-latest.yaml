@@ -37,6 +37,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           path: meta-pantavisor
+          persist-credentials: false
 
       - name: Checkout pantavisor (master)
         uses: actions/checkout@v4
@@ -45,6 +46,7 @@ jobs:
           ref: master
           path: pantavisor
           sparse-checkout: docs
+          persist-credentials: false
 
       - name: Checkout pvr (main)
         run: |

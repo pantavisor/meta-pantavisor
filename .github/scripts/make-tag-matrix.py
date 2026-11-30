@@ -53,6 +53,7 @@ SUMMARY_JOB = [
     "        uses: actions/checkout@v6",
     "        with:",
     "          ref: ${{ github.ref }}",
+    "          persist-credentials: false",
     "      - name: Build Summary",
     "        env:",
     "          GH_TOKEN: ${{ github.token }}",
