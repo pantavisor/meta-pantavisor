@@ -28,7 +28,10 @@ on:
 jobs:
 
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ["pvtest-runner"]
+    container:
+      image: ghcr.io/pantacor/kas/kas:next-v7
+      options: --user root
     outputs:
       models: ${{ steps.models.outputs.list }}
       hubs: ${{ steps.hubs.outputs.list }}

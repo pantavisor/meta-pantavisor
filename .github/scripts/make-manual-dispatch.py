@@ -43,7 +43,10 @@ on:
 
 jobs:
   resolve:
-    runs-on: ubuntu-latest
+    runs-on: ["pvtest-runner"]
+    container:
+      image: ghcr.io/pantacor/kas/kas:next-v7
+      options: --user root
     outputs:
       configs: ${{{{ steps.lookup.outputs.configs }}}}
       build_target: ${{{{ steps.lookup.outputs.build_target }}}}

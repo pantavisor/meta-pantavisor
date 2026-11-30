@@ -68,7 +68,10 @@ on:
 
 jobs:
   resolve:
-    runs-on: ubuntu-latest
+    runs-on: ["pvtest-runner"]
+    container:
+      image: ghcr.io/pantacor/kas/kas:next-v7
+      options: --user root
     outputs:
       build_target: ${{{{ steps.lookup.outputs.build_target }}}}
       output: ${{{{ steps.lookup.outputs.output }}}}
@@ -111,7 +114,10 @@ jobs:
   split:
     needs: [resolve, build]
     if: always() && needs.resolve.result == 'success'
-    runs-on: ubuntu-latest
+    runs-on: ["pvtest-runner"]
+    container:
+      image: ghcr.io/pantacor/kas/kas:next-v7
+      options: --user root
     permissions:
       actions: write
     env:

@@ -34,7 +34,10 @@ on:
 jobs:
   changelog:
     name: "changelog (${{ github.event.inputs.tag || github.event.workflow_run.head_branch }})"
-    runs-on: ubuntu-latest
+    runs-on: ["pvtest-runner"]
+    container:
+      image: ghcr.io/pantacor/kas/kas:next-v7
+      options: --user root
     if: >-
       github.event_name == 'workflow_dispatch' ||
       startsWith(github.event.workflow_run.head_branch, '0')

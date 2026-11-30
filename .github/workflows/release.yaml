@@ -107,7 +107,10 @@ jobs:
   publish-sdks:
     needs: [build, build-sdk]
     if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
+    runs-on: [pvtest-runner]
+    container:
+      image: ghcr.io/pantacor/kas/kas:next-v7
+      options: --user root
     steps:
       - uses: actions/checkout@v6
         with:
@@ -139,7 +142,10 @@ jobs:
   summary:
     needs: build
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: [pvtest-runner]
+    container:
+      image: ghcr.io/pantacor/kas/kas:next-v7
+      options: --user root
     steps:
       - name: Checkout
         uses: actions/checkout@v6
