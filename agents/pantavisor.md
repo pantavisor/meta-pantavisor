@@ -17,8 +17,8 @@ session; a reboot into the committed revision, or `dev_end` with `discard`, drop
 ### What devmode changes and what it does not
 - Container files: `apply_changes`, `ls`, `get_file`, `get_tree`, `exec` in the container.
 - The BSP (kernel, `cmdline.txt`, `config.txt`, device trees, modules) is not a container.
-  Devmode does not change it. To try a BSP change, stage a devmode revision with a changed
-  BSP (see the board section below if there is one). Never edit files under `/storage`.
+  Devmode does not change it. To try a BSP change, make a new revision with a changed BSP
+  (see the board section below if there is one). Never edit files under `/storage`.
 - A system container (restart policy `system`) only restarts by a reboot; pass
   `allow_reboot` when you mean it.
 
