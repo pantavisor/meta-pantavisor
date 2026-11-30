@@ -220,6 +220,7 @@ l 0777 0 0 /sbin/fsfreeze -> /bin/busybox.nosuid
 l 0777 0 0 /sbin/getty -> /bin/busybox.nosuid
 l 0777 0 0 /sbin/halt -> /bin/busybox.nosuid
 l 0777 0 0 /sbin/hdparm -> /bin/busybox.nosuid
+l 0777 0 0 /sbin/httpd -> /bin/busybox.nosuid
 l 0777 0 0 /sbin/i2ctransfer -> /bin/busybox.nosuid
 l 0777 0 0 /sbin/ifconfig -> /bin/busybox.nosuid
 l 0777 0 0 /sbin/ifdown -> /bin/busybox.nosuid

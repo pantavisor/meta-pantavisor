@@ -15,7 +15,7 @@ A web page with busybox `httpd`, for example:
   `Content-Type: text/html`, an empty line, then the page. This `httpd` does not serve
   `index.html` for `/`; other static files are served by name (`/page.html`).
 
-The busybox here has `sh` and `httpd` (in `/sbin`, with CGI), and no `nc`, `wget`, `cut` or
+The busybox here has `sh`, `cut` and `httpd` (in `/sbin`, with CGI), and no `nc`, `wget` or
 `ip`: in a CGI, read files with the shell (`read up idle < /proc/uptime`). Use `exec` to look
 around.
 
