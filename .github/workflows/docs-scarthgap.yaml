@@ -35,6 +35,11 @@ jobs:
       run:
         shell: bash
     steps:
+      # Self-hosted runners keep the workspace between runs; a docs tarball
+      # left from an earlier run would make the ls below match two files.
+      - name: start from an empty docs-out
+        run: rm -rf docs-out
+
       - uses: actions/download-artifact@v7
         with:
           name: docs-tarball-latest
