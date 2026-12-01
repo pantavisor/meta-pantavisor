@@ -105,27 +105,43 @@ docker exec pva-test ls -la /proc/$CLIENT_PID/root/run/pv/services/   # injected
 
 Demonstrates HTTP-over-UDS with identity header injection (`X-PV-Client`, `X-PV-Role`).
 
+**Provider** `pv-example-rest-server` — serves `GET /info` on `/run/nm/api.sock`
+**Consumer** `pv-example-rest-client` — requests it every 5 s at `/run/pv/services/network-manager.sock`
+
+pv-xconnect adds `X-PV-Client` (the consumer's container name) and `X-PV-Role` (the role it requires) to each connection's first request, replacing any copy the consumer sent. The server answers both back, and answers `403` when `X-PV-Client` is missing.
+
+### Configuration
+
 **Provider `services.json`:**
 ```json
-[
-  {"name": "api", "type": "rest", "socket": "/run/example/api.sock"}
-]
+{
+  "#spec": "service-manifest-xconnect@1",
+  "services": [
+    {"name": "network-manager", "type": "rest", "socket": "/run/nm/api.sock"}
+  ]
+}
 ```
 
 **Consumer `args.json`:**
 ```json
 {
   "PV_SERVICES_REQUIRED": [
-    {"name": "api", "target": "/run/pv/services/api.sock"}
+    {"name": "network-manager", "role": "nm-client", "target": "/run/pv/services/network-manager.sock"}
   ]
 }
 ```
 
-### Build
+### Build and Verify
 
 ```bash
 ./kas-container build kas/build-configs/release/docker-x86_64-scarthgap.yaml \
     --target pv-example-rest-server --target pv-example-rest-client
+cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-rest-*.pvrexport.tgz pvtx.d/
+```
+
+After containers start, the client's log shows each answer:
+```json
+{"service": "network-manager-mock", "status": "online", "role": "nm-client", "client": "pv-example-rest-client"}
 ```
 
 ---
