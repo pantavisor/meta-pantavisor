@@ -11,14 +11,23 @@ class SimpleHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == '/info':
+            # pv-xconnect names the consumer; a request without it did not
+            # come through the mesh.
+            client = self.headers.get('X-PV-Client')
+            if not client:
+                self.send_response(403)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                self.wfile.write(b'{"error": "X-PV-Client is missing"}')
+                return
             self.send_response(200)
             self.send_header('Content-type', 'application/json')
             self.end_headers()
             data = {
                 "service": "network-manager-mock",
                 "status": "online",
-                "role": self.headers.get('X-PV-Role', 'unknown'),
-                "client": self.headers.get('X-PV-Client', 'unknown')
+                "role": self.headers.get('X-PV-Role', ''),
+                "client": client
             }
             self.wfile.write(json.dumps(data).encode())
         else:
