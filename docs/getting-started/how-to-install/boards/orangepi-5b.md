@@ -95,6 +95,37 @@ grep /usr/local/rknpu /proc/mounts
 cat /usr/local/rknpu/share/rknpu/runtime-version
 ```
 
+### The `pv-rknn-probe` container
+
+`pv-rknn-probe` is an NPU check built as such an application container
+(`recipes-containers/rknpu/`). At start it runs `rknn-probe`, which loads
+`librknnrt` from the volume, prints the runtime and driver versions, and
+classifies a test image with the RK3588 MobileNet v1 model from rknn-toolkit2's
+examples. It then stays up, so the container can be entered to run it again.
+
+The machine builds with musl, so the container is built in the `pv-glibc`
+multiconfig, which `kas/with-glibc-containers.yaml` enables:
+
+```bash
+./kas-container build \
+    kas/build-configs/release/rockchip-orangepi-5b-scarthgap.yaml:kas/with-glibc-containers.yaml \
+    --target mc:pv-glibc:pv-rknn-probe
+```
+
+The export is
+`build/tmp-scarthgap-pv-glibc/deploy/images/orangepi-5b/pv-rknn-probe.pvrexport.tgz`;
+install it on the device with `pvr`. Read the result in the container's log,
+from the `pvr-sdk` container:
+
+```bash
+cat /storage/logs/current/pv-rknn-probe/lxc/console.log
+```
+
+A working NPU prints the runtime and driver versions, the input and output
+tensors, the top 5 classes, and `pv-rknn-probe: NPU ready`. If it prints
+`no driver volume at /usr/local/rknpu`, the BSP was built without
+`PV_BSP_DRIVER_VOLUMES` or its Pantavisor predates driver volumes.
+
 ## Notes
 
 - Keep no bootable microSD card inserted while flashing — `rkdeveloptool wl 0`
