@@ -121,19 +121,19 @@ from the `pvr-sdk` container:
 cat /storage/logs/current/pv-rknn-probe/lxc/console.log
 ```
 
-A working NPU classifies the test image as class 156, a Shih-Tzu (ImageNet
-class 155; the model's class 0 is background):
+A working NPU classifies the test image, a dog, as a Shih-Tzu. Class names
+come from the model's `labels.txt`, where class 0 is background:
 
 ```
 runtime 2.5.0 (74ea630ce8@2026-09-30T09:41:17), driver 0.9.6
 input 0: input [1,224,224,3] NHWC INT8
 output 0: MobilenetV1/Predictions/Reshape_1 [1,1001] UNDEFINED FP16
 top 5:
-   156 0.8848
-   155 0.0540
-   205 0.0037
-   284 0.0030
-   285 0.0002
+   156 0.8848 Shih-Tzu
+   155 0.0540 Pekinese, Pekingese, Peke
+   205 0.0037 Lhasa, Lhasa apso
+   284 0.0030 Persian cat
+   285 0.0002 Siamese cat, Siamese
 pv-rknn-probe: NPU ready
 ```
 

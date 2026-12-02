@@ -65,6 +65,33 @@ out:
 	return buf;
 }
 
+#define NLABELS 1001
+static char *labels[NLABELS];
+
+// One "<index>:<name>" per line, as rknn-toolkit2's MobileNet v1 example ships
+// them. A missing file only costs the names: the indices still print.
+static void load_labels(const char *path)
+{
+	FILE *f = fopen(path, "r");
+	char line[256], *name, *nl;
+	unsigned long i;
+
+	if (!f)
+		return;
+	while (fgets(line, sizeof(line), f)) {
+		i = strtoul(line, &name, 10);
+		if (*name != ':' || i >= NLABELS)
+			continue;
+		name++;
+		nl = strchr(name, '\n');
+		if (nl)
+			*nl = '\0';
+		free(labels[i]);
+		labels[i] = strdup(name);
+	}
+	fclose(f);
+}
+
 static void print_attr(const char *kind, const rknn_tensor_attr *a)
 {
 	printf("%s %u: %s [", kind, a->index, a->name);
@@ -181,6 +208,7 @@ int main(int argc, char **argv)
 	}
 
 	// MobileNet v1 from TFLite: 1001 classes, 0 is background
+	load_labels(DATADIR "/labels.txt");
 	printf("top %d:\n", TOPN);
 	for (uint32_t k = 0; k < TOPN && k < n; k++) {
 		int best = -1;
@@ -194,7 +222,8 @@ int main(int argc, char **argv)
 				best = i;
 		}
 		top[k] = best;
-		printf("  %4u %.4f\n", top[k], prob[top[k]]);
+		printf("  %4u %.4f %s\n", top[k], prob[top[k]],
+		       top[k] < NLABELS && labels[top[k]] ? labels[top[k]] : "");
 	}
 	p_outputs_release(ctx, 1, &out);
 	rc = 0;
