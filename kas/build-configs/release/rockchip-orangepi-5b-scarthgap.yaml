@@ -53,6 +53,9 @@ bblayers_conf_header:
 local_conf_header:
     platform-rockchip: |
         PV_UBOOT_AUTOFDT = "1"
+    rockchip-orangepi-5b: |
+        # The BSP ships Rockchip's proprietary RKNN runtime as the rknpu driver volume.
+        LICENSE_FLAGS_ACCEPTED += "rknn-sdk"
     pvgo: |
         PREFERRED_VERSION_pvgo-binary-native = "1.26.10"
     rm_work: |

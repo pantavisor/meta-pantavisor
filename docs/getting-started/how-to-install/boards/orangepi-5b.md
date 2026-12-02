@@ -57,6 +57,44 @@ See [Flashing Rockchip devices](../rockchip.md) for prerequisites
 The board reboots from eMMC automatically after `rkdeveloptool rd`. Remove the
 USB-C cable and re-attach power if it was only USB-powered.
 
+## NPU (RKNN)
+
+The RKNN runtime (`librknnrt`) has to match the kernel's `rknpu` driver, so the
+BSP ships it as the `rknpu`
+[driver volume](../../../../pantavisor/reference/pantavisor-state-format-v2.md#driver-volumes)
+(`bsp/driver-rknpu.squashfs`, from `rknpu-runtime` in `recipes-bsp/rknpu/`).
+Pantavisor bind-mounts it read-only at `/usr/local/rknpu` in every container
+that lists the `rknpu` driver:
+
+```
+/usr/local/rknpu/
+├── lib/librknnrt.so
+├── include/                       rknn_api.h, rknn_custom_op.h, rknn_matmul_api.h
+└── share/rknpu/runtime-version    2.5.0
+```
+
+The runtime is under Rockchip's RKNN SDK license, so the Orange Pi 5B
+configurations set `LICENSE_FLAGS_ACCEPTED += "rknn-sdk"`. A build without it
+fails on `rknpu-runtime`.
+
+A container that uses the NPU needs:
+
+1. `"PV_DRIVERS_REQUIRED": ["rknpu"]` in its args, which mounts the volume.
+   `rknpu` is built into the kernel, so there is no module to load.
+2. A glibc userspace: `librknnrt` does not run on musl.
+3. `/usr/local/rknpu/lib` on `LD_LIBRARY_PATH`, or in an `ld.so.conf.d` entry.
+4. Access to the NPU's DRM render node, normally `/dev/dri/renderD129`
+   (`/dev/dri/card0` and `renderD128` are the display).
+5. RKNN models converted with an rknn-toolkit2 release no newer than the
+   runtime in the volume.
+
+From inside a running container, check that it got the volume:
+
+```bash
+grep /usr/local/rknpu /proc/mounts
+cat /usr/local/rknpu/share/rknpu/runtime-version
+```
+
 ## Notes
 
 - Keep no bootable microSD card inserted while flashing — `rkdeveloptool wl 0`

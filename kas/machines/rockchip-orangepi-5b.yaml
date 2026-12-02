@@ -11,3 +11,8 @@ header:
 
 # The machine as it is written into the `local.conf` of bitbake.
 machine: orangepi-5b
+
+local_conf_header:
+  rockchip-orangepi-5b: |
+    # The BSP ships Rockchip's proprietary RKNN runtime as the rknpu driver volume.
+    LICENSE_FLAGS_ACCEPTED += "rknn-sdk"
