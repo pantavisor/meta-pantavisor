@@ -10,9 +10,12 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=de10de48642ab74318e893a61105afbb"
 # Upstream httpd drops PUT bodies for CGIs since 1.34, and pvr post uploads
 # objects with PUT to cgi-bin/raw. The prebuilt SDK's busybox
 # (registry.gitlab.com/asacasa/alpine-busybox-master) forwards them.
+# Upstream httpd also refuses bodies over 2 GiB, and container images get
+# bigger than that.
 SRC_URI = "https://busybox.net/downloads/busybox-${PV}.tar.bz2;name=tarball \
     file://httpd.cfg \
     file://0001-httpd-pass-the-request-body-of-any-method-to-CGIs.patch \
+    file://0002-httpd-pass-request-bodies-over-2-GiB-to-CGIs.patch \
 "
 SRC_URI[tarball.sha256sum] = "b8cc24c9574d809e7279c3be349795c5d5ceb6fdf19ca709f80cde50e47de314"
 
