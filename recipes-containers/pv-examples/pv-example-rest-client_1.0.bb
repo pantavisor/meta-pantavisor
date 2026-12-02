@@ -24,6 +24,12 @@ SRC_URI += "file://pv-rest-client.sh \
 install_scripts() {
     install -d ${IMAGE_ROOTFS}${bindir}
     install -m 0755 ${WORKDIR}/pv-rest-client.sh ${IMAGE_ROOTFS}${bindir}/pv-rest-client
+
+    # Raw bytes the xconnect rest test sends with curl: pventer splits its
+    # arguments on spaces, so they are read from files instead.
+    install -d ${IMAGE_ROOTFS}${datadir}/pv-rest-client
+    printf 'GET /info HTTP/1.1\r\nHost: localhost\r\nX-PV-Client: forged\r\n\r\n' > ${IMAGE_ROOTFS}${datadir}/pv-rest-client/forged-request
+    printf 'Transfer-Encoding : chunked\r\n' > ${IMAGE_ROOTFS}${datadir}/pv-rest-client/blank-before-colon
 }
 
 ROOTFS_POSTPROCESS_COMMAND += "install_scripts; "
