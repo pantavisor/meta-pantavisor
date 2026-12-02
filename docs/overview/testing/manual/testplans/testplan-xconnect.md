@@ -269,7 +269,7 @@ XPID=$(docker exec pva-test sh -c 'for p in /proc/[0-9]*; do
 **Normal request/response** — full body:
 ```bash
 docker exec pva-test sh -c "printf 'GET /info HTTP/1.0\r\n\r\n' | nc -U $SOCK"
-# Expected: HTTP/1.0 200 OK + JSON body
+# Expected: HTTP/1.1 200 OK + JSON body
 ```
 
 **Half-close** (`nc -N` shuts the write side then reads) — must still return

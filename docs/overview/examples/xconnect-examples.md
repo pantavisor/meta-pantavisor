@@ -108,7 +108,7 @@ Demonstrates HTTP-over-UDS with identity header injection (`X-PV-Client`, `X-PV-
 **Provider** `pv-example-rest-server` — serves `GET /info` on `/run/nm/api.sock`
 **Consumer** `pv-example-rest-client` — requests it every 5 s at `/run/pv/services/network-manager.sock`
 
-pv-xconnect adds `X-PV-Client` (the consumer's container name) and `X-PV-Role` (the role it requires) to each connection's first request, replacing any copy the consumer sent. The server answers both back, and answers `403` when `X-PV-Client` is missing.
+pv-xconnect adds `X-PV-Client` (the consumer's container name) and `X-PV-Role` (the role it requires) to every request, replacing any copy the consumer sent. The server answers both back, and answers `403` when `X-PV-Client` is missing. It keeps connections open (HTTP/1.1) and numbers the requests on each one in `request`.
 
 ### Configuration
 
@@ -141,7 +141,7 @@ cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-rest-*.pvrexport.t
 
 After containers start, the client's log shows each answer:
 ```json
-{"service": "network-manager-mock", "status": "online", "role": "nm-client", "client": "pv-example-rest-client"}
+{"service": "network-manager-mock", "status": "online", "role": "nm-client", "client": "pv-example-rest-client", "request": 1}
 ```
 
 ---
