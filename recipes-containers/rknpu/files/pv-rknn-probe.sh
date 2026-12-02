@@ -15,6 +15,10 @@ while [ "$tries" -gt 0 ] && ! ls /dev/dri/renderD* >/dev/null 2>&1; do
 	tries=$((tries - 1))
 done
 
+# The console is attached a few seconds after the entrypoint starts, and what
+# is written before that never reaches console.log.
+sleep 10
+
 if [ ! -e "$RKNPU/lib/librknnrt.so" ]; then
 	echo "pv-rknn-probe: no driver volume at $RKNPU; the BSP or pantavisor predates driver_volumes" >&2
 elif rknn-probe; then

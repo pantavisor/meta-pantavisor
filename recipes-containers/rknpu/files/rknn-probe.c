@@ -90,6 +90,10 @@ int main(int argc, char **argv)
 	uint32_t n, top[TOPN];
 	int ret, rc = 1;
 
+	// stdout is the container console, a pipe: without line buffering the
+	// report is lost if anything ends the process before exit() flushes it
+	setvbuf(stdout, NULL, _IOLBF, 0);
+
 	lib = dlopen("librknnrt.so", RTLD_NOW);
 	if (!lib) {
 		fprintf(stderr, "rknn-probe: %s\n", dlerror());
