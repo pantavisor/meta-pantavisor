@@ -30,14 +30,14 @@ repos:
         layers:
             meta:
             meta-poky:
-        commit: 6b7c1066f778db5a6b3e35400617b10342988fa8
+        commit: 1397cd85032d1582fa4f2512a3f378d71ca39291
     meta-pantavisor:
     meta-virtualization:
-        commit: e0b994c8457be2b32acf7b904fcc5408156de57a
+        commit: aba8c0f4e1a7251e80aabeac261cc5825de9a760
         path: layers/meta-virtualization
         url: https://git.yoctoproject.org/meta-virtualization
     meta-openembedded:
-        commit: 2db6aece32c7f8ebf6015b468e1b4e21de072e3b
+        commit: 96c2c78e13ff1b954715ff3c6d26bddd50a02509
         layers:
             meta-filesystems:
             meta-networking:
@@ -46,14 +46,14 @@ repos:
         path: layers/meta-openembedded
         url: https://github.com/openembedded/meta-openembedded.git
 local_conf_header:
-    devmode: |
-        # rpiab re-arms the try-boot, so devmode reboots work
-        PANTAVISOR_FEATURES:append = " devmode"
     platform-raspberrypi: |
         LICENSE_FLAGS_ACCEPTED += "synaptics-killswitch"
         RPI_USE_U_BOOT = "1"
         ENABLE_UART = "1"
         PANTAVISOR_MACHINE_FIRMWARE = "linux-firmware-rpidistro-bcm43430 linux-firmware-rpidistro-bcm43455 linux-firmware-rpidistro-bcm43456 linux-firmware-rpidistro-bcm43436 linux-firmware-rpidistro-bcm43436s bluez-firmware-rpidistro-bcm4345c0-hcd bluez-firmware-rpidistro-bcm4345c5-hcd"
+    devmode: |
+        # rpiab re-arms the try-boot, so devmode reboots work
+        PANTAVISOR_FEATURES:append = " devmode"
     multi: |
         BBMULTICONFIG = "rpi-kernel rpi-kernel7 rpi-kernel7l rpi-kernel8 rpi-kernel_2712"
     rpi-tryboot-system: |
