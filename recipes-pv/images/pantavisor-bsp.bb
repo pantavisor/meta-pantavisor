@@ -63,7 +63,7 @@ compile_depends = ' \
 	'
 do_compile[depends] += "${compile_depends}"
 
-# Deployed unified kernel image that a UKI-booted machine (sdboot) ships in
+# Deployed unified kernel image that a UKI-booted machine (uefi-ab) ships in
 # place of the kernel and initrd: it already bundles both.
 PV_BSP_UKI ??= ""
 

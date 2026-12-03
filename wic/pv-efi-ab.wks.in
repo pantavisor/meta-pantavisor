@@ -1,0 +1,17 @@
+# short-description: Pantavisor UEFI A/B disk (uefi-ab bootloader type)
+# long-description: GPT disk for UEFI machines without a boot manager. The
+# firmware boots the UKI straight from one of two ESPs; pantavisor finds them by
+# GPT partition name (PV_BOOTLOADER_A/B_PART_NAME), so --part-name must match
+# those keys exactly. Each ESP's files come from IMAGE_BOOT_FILES_label-<label>.
+# The root partition carries the pvr state (/trails/0) and is the one autogrow
+# resizes, so it stays last.
+#
+#   1 (esp_a) - vfat - EFI/BOOT/BOOTAA64.EFI, EFI/pantavisor/pv.efi, pv_rev (0)
+#   2 (esp_b) - vfat - EFI/BOOT/BOOTAA64.EFI; filled by the first update
+#   3 (root)  - ext4 - /trails, /storage contents (PV_STORAGE_DEVICE=LABEL=root)
+
+part --source bootimg-partition --fstype=vfat --label esp_a --part-name esp_a --part-type C12A7328-F81F-11D2-BA4B-00A0C93EC93B --fixed-size 512M --align 4096
+part --source bootimg-partition --fstype=vfat --label esp_b --part-name esp_b --part-type C12A7328-F81F-11D2-BA4B-00A0C93EC93B --fixed-size 512M --align 4096
+part / --source rootfs --fstype=ext4 --label root --part-name root --align 4096
+
+bootloader --ptable gpt

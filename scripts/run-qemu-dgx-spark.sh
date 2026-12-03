@@ -1,6 +1,6 @@
 #!/bin/bash
 # Boot a dgx-spark disk image in QEMU through the same chain as the hardware:
-# UEFI (AAVMF, Secure Boot off) -> systemd-boot -> UKI -> pantavisor, with the
+# UEFI (AAVMF, Secure Boot off) -> UKI on an ESP -> pantavisor, with the
 # image on an emulated NVMe. Needs qemu-system-arm and qemu-efi-aarch64.
 #
 # The UKI cmdline is fixed at build time, so build with the serial console
@@ -10,8 +10,8 @@
 #
 # The disk and the EFI variable store are copies under build/qemu-dgx-spark/
 # and survive between runs, like a real device; --fresh starts over from the
-# deployed image. The variable store matters for systemd-boot's
-# LoaderEntryOneShot/LoaderEntryDefault.
+# deployed image. The variable store matters for the Boot####, BootNext and
+# BootOrder variables the uefi-ab backend writes.
 #
 # Usage: scripts/run-qemu-dgx-spark.sh [--fresh] [--disk-size SIZE] [--ssh-port PORT] [image.wic]
 # Quit with Ctrl-A X.
@@ -67,7 +67,7 @@ exec qemu-system-aarch64 \
 	-drive if=pflash,format=raw,file="$STATE/vars.fd" \
 	-drive id=nvme0,if=none,format=raw,file="$STATE/disk.img" \
 	-device nvme,serial=pvdgxspark0,drive=nvme0 \
-	-netdev user,id=net0,hostfwd=tcp::"$ssh_port"-:8222 \
+	-netdev user,id=net0,hostfwd=tcp::"$ssh_port"-:8222,hostfwd=tcp::12368-:12368 \
 	-device virtio-net-pci,netdev=net0 \
 	-device virtio-rng-pci \
 	-nographic
