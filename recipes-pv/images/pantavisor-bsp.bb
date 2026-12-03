@@ -62,6 +62,14 @@ compile_depends = ' \
 	'
 do_compile[depends] += "${compile_depends}"
 
+# Extra BSP volumes, one "<name>:<recipe>" per item, such as a driver's
+# userspace that has to be the release of its kernel modules. <recipe> deploys
+# pv-bsp-volume-<name>.tar, which ships as bsp/<name>.squashfs and is listed
+# under "volumes" in bsp/run.json, in this order. A <driver>.json CDI spec at
+# the top of the tree tells pantavisor what containers listing that driver get.
+PV_BSP_VOLUMES ??= ""
+do_compile[depends] += "${@' '.join('%s:do_deploy' % e.split(':')[1] for e in d.getVar('PV_BSP_VOLUMES').split())}"
+
 compile_mcdepends = '\
 	${@oe.utils.conditional("INITRAMFS_MULTICONFIG", "", "", "mc::${INITRAMFS_MULTICONFIG}:${INITRAMFS_IMAGE}:do_image_complete", d)} \
 	'
@@ -230,6 +238,17 @@ fakeroot do_compile(){
     if ! ls ${PVBSP_fw} | wc -c | grep ^0; then
         mksquashfs ${PVBSP_fw} ${PVBSPSTATE}/bsp/firmware.squashfs ${PVR_FORMAT_OPTS}
     fi
+
+    bsp_volumes='[]'
+    for bv in ${PV_BSP_VOLUMES}; do
+        name=${bv%%:*}
+        tree=${WORKDIR}/pvbsp-volume-$name
+        rm -rf $tree bsp/$name.squashfs
+        mkdir -p $tree
+        tar -C $tree -xf ${DEPLOY_DIR_IMAGE}/pv-bsp-volume-$name.tar
+        mksquashfs $tree ${PVBSPSTATE}/bsp/$name.squashfs ${PVR_FORMAT_OPTS}
+        bsp_volumes=$(echo "$bsp_volumes" | jq -c --arg v "$name.squashfs" '. + [$v]')
+    done
     err=0
 
     basearts=
@@ -361,6 +380,10 @@ ${basearts}
     "initrd_config": ""
 `echo '}'`
 EOF
+    if [ "$bsp_volumes" != '[]' ]; then
+        jq --argjson v "$bsp_volumes" '.volumes = $v' bsp/run.json > bsp/run.json.tmp \
+            && mv bsp/run.json.tmp bsp/run.json
+    fi
     cp ${WORKDIR}/bsp-src.json ${PVBSPSTATE}/bsp/src.json
     # The Hub strips "pvr version " from this, but pvr itself prints "pvr version: N".
     pvr_version=$(pvr --version | sed -n '1s/^pvr version:* *//p')
