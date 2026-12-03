@@ -62,13 +62,13 @@ compile_depends = ' \
 	'
 do_compile[depends] += "${compile_depends}"
 
-# Drivers whose userspace has to be the release of their kernel modules, one
-# "<alias>:<recipe>:<path>" per item. <recipe> deploys
-# pv-driver-volume-<alias>.tar, which ships as bsp/driver-<alias>.squashfs;
-# pantavisor bind-mounts it read-only at <path> in every container that lists
-# the driver.
-PV_BSP_DRIVER_VOLUMES ??= ""
-do_compile[depends] += "${@' '.join('%s:do_deploy' % e.split(':')[1] for e in d.getVar('PV_BSP_DRIVER_VOLUMES').split())}"
+# Extra BSP volumes, one "<name>:<recipe>" per item, such as a driver's
+# userspace that has to be the release of its kernel modules. <recipe> deploys
+# pv-bsp-volume-<name>.tar, which ships as bsp/<name>.squashfs and is listed
+# under "volumes" in bsp/run.json, in this order. A <driver>.json CDI spec at
+# the top of the tree tells pantavisor what containers listing that driver get.
+PV_BSP_VOLUMES ??= ""
+do_compile[depends] += "${@' '.join('%s:do_deploy' % e.split(':')[1] for e in d.getVar('PV_BSP_VOLUMES').split())}"
 
 compile_mcdepends = '\
 	${@oe.utils.conditional("INITRAMFS_MULTICONFIG", "", "", "mc::${INITRAMFS_MULTICONFIG}:${INITRAMFS_IMAGE}:do_image_complete", d)} \
@@ -239,17 +239,15 @@ fakeroot do_compile(){
         mksquashfs ${PVBSP_fw} ${PVBSPSTATE}/bsp/firmware.squashfs ${PVR_FORMAT_OPTS}
     fi
 
-    driver_volumes='{}'
-    for dv in ${PV_BSP_DRIVER_VOLUMES}; do
-        alias=${dv%%:*}
-        path=${dv##*:}
-        tree=${WORKDIR}/pvbsp-driver-$alias
-        rm -rf $tree bsp/driver-$alias.squashfs
+    bsp_volumes='[]'
+    for bv in ${PV_BSP_VOLUMES}; do
+        name=${bv%%:*}
+        tree=${WORKDIR}/pvbsp-volume-$name
+        rm -rf $tree bsp/$name.squashfs
         mkdir -p $tree
-        tar -C $tree -xf ${DEPLOY_DIR_IMAGE}/pv-driver-volume-$alias.tar
-        mksquashfs $tree ${PVBSPSTATE}/bsp/driver-$alias.squashfs ${PVR_FORMAT_OPTS}
-        driver_volumes=$(echo "$driver_volumes" | jq -c --arg a "$alias" \
-            --arg v "driver-$alias.squashfs" --arg p "$path" '.[$a] = {volume: $v, path: $p}')
+        tar -C $tree -xf ${DEPLOY_DIR_IMAGE}/pv-bsp-volume-$name.tar
+        mksquashfs $tree ${PVBSPSTATE}/bsp/$name.squashfs ${PVR_FORMAT_OPTS}
+        bsp_volumes=$(echo "$bsp_volumes" | jq -c --arg v "$name.squashfs" '. + [$v]')
     done
     err=0
 
@@ -382,8 +380,8 @@ ${basearts}
     "initrd_config": ""
 `echo '}'`
 EOF
-    if [ "$driver_volumes" != '{}' ]; then
-        jq --argjson dv "$driver_volumes" '.driver_volumes = $dv' bsp/run.json > bsp/run.json.tmp \
+    if [ "$bsp_volumes" != '[]' ]; then
+        jq --argjson v "$bsp_volumes" '.volumes = $v' bsp/run.json > bsp/run.json.tmp \
             && mv bsp/run.json.tmp bsp/run.json
     fi
     cp ${WORKDIR}/bsp-src.json ${PVBSPSTATE}/bsp/src.json

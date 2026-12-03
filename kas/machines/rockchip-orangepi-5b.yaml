@@ -14,5 +14,5 @@ machine: orangepi-5b
 
 local_conf_header:
   rockchip-orangepi-5b: |
-    # The BSP ships Rockchip's proprietary RKNN runtime as the rknpu driver volume.
+    # The BSP ships Rockchip's proprietary RKNN runtime in its drivers-rknpu volume.
     LICENSE_FLAGS_ACCEPTED += "rknn-sdk"

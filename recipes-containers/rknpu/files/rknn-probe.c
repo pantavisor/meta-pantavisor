@@ -2,11 +2,11 @@
 //
 // Run one MobileNet v1 inference on the NPU through librknnrt and print the
 // runtime and driver versions, the tensors and the top 5 classes. Proves the
-// whole path: the driver volume's runtime loads, talks to the rknpu driver and
-// gets a result back.
+// whole path: the BSP's runtime loads, talks to the rknpu driver and gets a
+// result back.
 //
-// librknnrt is dlopen()ed rather than linked: it lives in the BSP's driver
-// volume, not in this container's sysroot.
+// librknnrt is dlopen()ed rather than linked: the BSP's rknpu CDI spec mounts
+// it into the container, it is not in this container's sysroot.
 #include <dlfcn.h>
 #include <math.h>
 #include <stdio.h>

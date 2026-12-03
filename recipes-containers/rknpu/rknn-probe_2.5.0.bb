@@ -58,7 +58,7 @@ open(sys.argv[2], 'wb').write(Image.open(sys.argv[1]).convert('RGB').tobytes())"
 		${S}/rknn-toolkit2-${PV}-dog_224x224.jpg ${B}/dog_224x224.rgb
 }
 
-# librknnrt is dlopen()ed from the driver volume, so its own shared library
+# librknnrt is dlopen()ed from the BSP's rknpu volume, so its own shared library
 # needs are invisible to shlibdeps: libc, libm, libdl and libpthread come with
 # glibc, but these two must be listed.
 RDEPENDS:${PN} += " \

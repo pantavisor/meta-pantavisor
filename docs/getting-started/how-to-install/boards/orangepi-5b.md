@@ -60,18 +60,23 @@ USB-C cable and re-attach power if it was only USB-powered.
 ## NPU (RKNN)
 
 The RKNN runtime (`librknnrt`) has to match the kernel's `rknpu` driver, so the
-BSP ships it as the `rknpu`
-[driver volume](../../../../pantavisor/reference/pantavisor-state-format-v2.md#driver-volumes)
-(`bsp/driver-rknpu.squashfs`, from `rknpu-runtime` in `recipes-bsp/rknpu/`).
-Pantavisor bind-mounts it read-only at `/usr/local/rknpu` in every container
-that lists the `rknpu` driver:
+BSP ships it in the `drivers-rknpu.squashfs`
+[BSP volume](../../../../pantavisor/reference/pantavisor-state-format-v2.md#bsp-volumes),
+from `rknpu-runtime` in `recipes-bsp/rknpu/`. The volume holds the library and
+an `rknpu.json` CDI spec:
 
 ```
-/usr/local/rknpu/
-├── lib/librknnrt.so
-├── include/                       rknn_api.h, rknn_custom_op.h, rknn_matmul_api.h
-└── share/rknpu/runtime-version    2.5.0
+/volumes/bsp/drivers-rknpu.squashfs/
+├── rknpu.json
+└── usr/lib/librknnrt.so
 ```
+
+Every container that lists the `rknpu` driver gets what the spec names:
+
+- `librknnrt.so`, mounted read-only at `/usr/lib/librknnrt.so`, where the
+  dynamic loader finds it without `LD_LIBRARY_PATH`;
+- the NPU's DRM render node, `/dev/dri/renderD129` (`/dev/dri/card0` and
+  `renderD128` are the display).
 
 The runtime is under Rockchip's RKNN SDK license, so the Orange Pi 5B
 configurations set `LICENSE_FLAGS_ACCEPTED += "rknn-sdk"`. A build without it
@@ -79,20 +84,18 @@ fails on `rknpu-runtime`.
 
 A container that uses the NPU needs:
 
-1. `"PV_DRIVERS_REQUIRED": ["rknpu"]` in its args, which mounts the volume.
-   `rknpu` is built into the kernel, so there is no module to load.
+1. `"PV_DRIVERS_REQUIRED": ["rknpu"]` in its args. `rknpu` is built into the
+   kernel, so the name resolves only to the CDI spec, and the container does
+   not start if the BSP has none.
 2. A glibc userspace: `librknnrt` does not run on musl.
-3. `/usr/local/rknpu/lib` on `LD_LIBRARY_PATH`, or in an `ld.so.conf.d` entry.
-4. Access to the NPU's DRM render node, normally `/dev/dri/renderD129`
-   (`/dev/dri/card0` and `renderD128` are the display).
-5. RKNN models converted with an rknn-toolkit2 release no newer than the
+3. RKNN models converted with an rknn-toolkit2 release no newer than the
    runtime in the volume.
 
-From inside a running container, check that it got the volume:
+From inside a running container, check what it got:
 
 ```bash
-grep /usr/local/rknpu /proc/mounts
-cat /usr/local/rknpu/share/rknpu/runtime-version
+grep librknnrt /proc/mounts
+ls -l /dev/dri/renderD129
 ```
 
 ### The `pv-rknn-probe` container
@@ -138,8 +141,8 @@ pv-rknn-probe: NPU ready
 ```
 
 If it prints
-`no driver volume at /usr/local/rknpu`, the BSP was built without
-`PV_BSP_DRIVER_VOLUMES` or its Pantavisor predates driver volumes.
+`no /usr/lib/librknnrt.so`, the BSP was built without the `drivers-rknpu`
+volume in `PV_BSP_VOLUMES` or its Pantavisor predates CDI drivers.
 
 ## Notes
 

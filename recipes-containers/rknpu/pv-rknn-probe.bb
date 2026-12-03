@@ -1,7 +1,7 @@
 SUMMARY = "RKNN NPU check container for the Orange Pi 5B"
 DESCRIPTION = "Runs one inference on the NPU with rknn-probe, using the RKNN \
-runtime the BSP mounts at /usr/local/rknpu, the way an NPU application \
-container does."
+runtime the BSP's rknpu CDI spec mounts at /usr/lib/librknnrt.so, the way an \
+NPU application container does."
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
 
