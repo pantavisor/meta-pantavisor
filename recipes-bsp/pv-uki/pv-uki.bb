@@ -1,14 +1,15 @@
 SUMMARY = "Pantavisor unified kernel image (UKI)"
 DESCRIPTION = "Bundles the kernel, the pantavisor initramfs and the kernel \
-command line into one EFI binary for systemd-boot, and deploys the \
-loader.conf that boots it."
+command line into one EFI binary that the firmware boots directly \
+(pantavisor's uefi-ab bootloader type), and deploys the factory pv_rev \
+file for the first ESP."
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
 
 require conf/image-uefi.conf
 inherit deploy python3native
 
-SRC_URI = "file://loader.conf"
+SRC_URI = "file://pv-rev-0"
 S = "${WORKDIR}"
 
 INHIBIT_DEFAULT_DEPS = "1"
@@ -23,13 +24,15 @@ INITRAMFS_IMAGE_NAME ?= "${INITRAMFS_IMAGE}-${MACHINE}"
 INITRAMFS_MULTICONFIG ?= ""
 INITRAMFS_DEPLOY_DIR_IMAGE = '${@oe.utils.conditional("INITRAMFS_MULTICONFIG", "", "${DEPLOY_DIR_IMAGE}", "${TOPDIR}/tmp-${DISTRO_CODENAME}-${INITRAMFS_MULTICONFIG}/deploy/images/${MACHINE}", d)}'
 
-# The same image serves every revision: the sdboot backend reads the booted
-# revision from systemd-boot's LoaderEntrySelected, and pv_rev=0 is only the
-# fallback when that variable is missing.
-PV_UKI_CMDLINE ?= "panic=2 root=/dev/ram rootfstype=ramfs rdinit=/usr/bin/pantavisor pv_rev=0 pv_quickboot"
+# The same image serves every revision: the uefi-ab backend reads the booted
+# revision from the pv_rev file on the ESP it booted from, so the cmdline
+# carries no pv_rev (pantavisor's fallback is revision 0).
+PV_UKI_CMDLINE ?= "panic=2 root=/dev/ram rootfstype=ramfs rdinit=/usr/bin/pantavisor pv_quickboot"
 PV_UKI_CMDLINE_MACHINE ??= ""
 PV_BOOT_OEMARGS ??= ""
 
+# systemd-boot only for its deployed linux${EFI_ARCH}.efi.stub (systemd-stub);
+# the boot manager itself is not installed.
 do_compile[depends] += " \
 	virtual/kernel:do_deploy \
 	systemd-boot:do_deploy \
@@ -59,6 +62,6 @@ do_install[noexec] = "1"
 
 do_deploy() {
 	install -m 0644 ${B}/pv-linux.efi ${DEPLOYDIR}/pv-linux.efi
-	install -m 0644 ${WORKDIR}/loader.conf ${DEPLOYDIR}/pv-loader.conf
+	install -m 0644 ${WORKDIR}/pv-rev-0 ${DEPLOYDIR}/pv-rev-0
 }
 addtask deploy after do_compile before do_build

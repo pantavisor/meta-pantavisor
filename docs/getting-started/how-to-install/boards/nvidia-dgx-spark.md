@@ -8,8 +8,8 @@
 [build config table](/meta-pantavisor/overview/build-system#build-configs).
 
 :::warning Bring-up status
-Built and tested in QEMU (update, reboot, BSP update and rollback), not yet
-booted on hardware. Needs a Pantavisor with the `sdboot` bootloader type.
+Not yet tested in QEMU or booted on hardware. Needs a Pantavisor with the
+`uefi-ab` bootloader type.
 Secure Boot must be disabled.
 :::
 
@@ -18,11 +18,11 @@ Secure Boot must be disabled.
 The DGX Spark is built around the **NVIDIA GB10** (10x Cortex-X925 +
 10x Cortex-A725, Blackwell iGPU, 128 GB unified LPDDR5X). Unlike other
 Pantavisor boards it has no U-Boot and no device tree: AMI UEFI firmware
-starts the OS from the NVMe ESP and describes the hardware with ACPI.
+starts the OS from an NVMe ESP and describes the hardware with ACPI.
 
 | Device | Driver | Notes |
 |---|---|---|
-| NVMe M.2 2242 | `nvme` (built in) | Holds both the ESP and `/storage` |
+| NVMe M.2 2242 | `nvme` (built in) | Holds both ESPs and `/storage` |
 | RJ-45 10 GbE (RTL8127) | `r8127` (built in) | Only in NVIDIA's kernel; up without any container asking |
 | ConnectX-7, 2x QSFP | `mlx5_core` (module) | Powered off at boot with no cable |
 | Wi-Fi 7 (MT7925) | `mt7925e` (module, alias `wifi`) | Firmware in `firmware.squashfs` |
@@ -36,34 +36,43 @@ GB10 yet.
 ## Boot chain
 
 ```
-UEFI firmware ─► EFI/BOOT/BOOTAA64.EFI (systemd-boot) ─► EFI/Linux/pv-<rev>.efi (UKI) ─► pantavisor
+UEFI firmware ─► Boot#### "Pantavisor A|B" ─► EFI/pantavisor/pv.efi (UKI) on esp_a|esp_b ─► pantavisor
 ```
 
-The UKI bundles the kernel, the Pantavisor initramfs and the kernel command
-line. The BSP ships it as `bsp/pantavisor.efi` (`"uki"` in `bsp/run.json`), so
-a revision updates the kernel and Pantavisor together. The image's GPT has two
-partitions:
+There is no boot manager: the firmware starts the UKI itself. The UKI bundles
+the kernel, the Pantavisor initramfs and the kernel command line. The BSP ships
+it as `bsp/pantavisor.efi` (`"uki"` in `bsp/run.json`), so a revision updates the
+kernel and Pantavisor together. The image's GPT has three partitions:
 
-| # | Label | Contents |
+| # | Name | Contents |
 |---|---|---|
-| 1 | `ESP` (vfat, 512 MB) | `EFI/BOOT/BOOTAA64.EFI`, `loader/loader.conf`, `EFI/Linux/pv-<rev>.efi` (`pv-0.efi` as flashed) |
-| 2 | `root` (ext4) | `/trails/0` and the rest of `/storage`; grown to fill the disk on first boot |
+| 1 | `esp_a` (vfat, 512 MB) | `EFI/BOOT/BOOTAA64.EFI`, `EFI/pantavisor/pv.efi`, `pv_rev` (`0` as flashed) |
+| 2 | `esp_b` (vfat, 512 MB) | `EFI/BOOT/BOOTAA64.EFI`; `EFI/pantavisor/pv.efi` and `pv_rev` after the first update |
+| 3 | `root` (ext4) | `/trails/0` and the rest of `/storage`; grown to fill the disk on first boot |
 
-Pantavisor runs with `PV_BOOTLOADER_TYPE=sdboot`:
-- It copies each revision's UKI to `EFI/Linux/pv-<rev>.efi`.
-- It boots a new revision once, through systemd-boot's `LoaderEntryOneShot`.
-- When the revision commits, it becomes the default (`LoaderEntryDefault`).
+Pantavisor runs with `PV_BOOTLOADER_TYPE=uefi-ab`, set in
+`conf/machine/dgx-spark.conf` together with
+`PV_BOOTLOADER_A_PART_NAME=esp_a` and `PV_BOOTLOADER_B_PART_NAME=esp_b`:
+- On boot it creates a `Boot####` entry per ESP (`Pantavisor A`, `Pantavisor B`)
+  if they are missing.
+- An update copies the revision's UKI to the inactive ESP, writes the revision to
+  its `pv_rev` and boots it once through `BootNext`.
+- When the revision commits, its ESP moves to the front of `BootOrder`.
 
-A revision that fails therefore falls back to the last good one. To see which
-entry booted and which is the default, run this in the `pvr-sdk` container:
+A revision that fails therefore falls back to the ESP at the front of
+`BootOrder`, which still holds the last good one. To see the entries and the
+order, run this in the `pvr-sdk` container:
 
 ```bash
-for v in LoaderEntrySelected LoaderEntryDefault LoaderEntryOneShot; do
-    printf '%s=' $v
-    tail -c +5 /sys/firmware/efi/efivars/$v-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f 2>/dev/null | tr -d '\0'
-    echo
+V=/sys/firmware/efi/efivars G=8be4df61-93ca-11d2-aa0d-00e098032b8c
+for v in BootOrder BootNext; do      # Boot#### numbers, hex
+    printf '%s: ' $v; tail -c +5 $V/$v-$G 2>/dev/null | od -An -tx2; echo
 done
+tail -c +5 $V/LoaderDevicePartUUID-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f | tr -d '\0'; echo
 ```
+
+`LoaderDevicePartUUID` is the PARTUUID of the ESP that booted, set by the UKI's
+stub.
 
 Besides the usual Pantavisor arguments, the command line carries what DGX OS
 sets on GB10. Extend it per build with `PV_BOOT_OEMARGS`:
@@ -120,9 +129,9 @@ does the same, more slowly.
 
 ### 3. Boot
 
-Remove the USB stick and reboot. The firmware finds `EFI/BOOT/BOOTAA64.EFI` on
-the NVMe ESP; systemd-boot shows its menu for 3 seconds and starts the default
-entry, `pv-0.efi` on a freshly flashed disk.
+Remove the USB stick and reboot. On a freshly flashed disk there are no
+`Pantavisor` boot entries yet, so the firmware boots `EFI/BOOT/BOOTAA64.EFI`
+from `esp_a`, which is revision 0; Pantavisor then creates the entries.
 If the firmware boots something else, pick the NVMe under **Boot Override**.
 
 ## Notes
