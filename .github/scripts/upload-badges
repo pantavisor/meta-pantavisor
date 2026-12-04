@@ -34,10 +34,10 @@ while IFS= read -r row; do
   fi
 
   jq -n \
-    --arg label "$machine" \
+    --arg name "$machine" \
     --arg message "$message" \
     --arg color "$color" \
-    '{schemaVersion: 1, label: $label, message: $message, color: $color}' \
+    '{"schemaVersion": 1, "label": $name, "message": $message, "color": $color}' \
     > "badges/${machine}.json"
 done
 
@@ -62,8 +62,8 @@ for f in badges/*.json; do
 done
 
 # Upload a tag badge so README can display the latest tag dynamically per release type
-jq -n --arg label "$TAG_LABEL" --arg tag "$TAG" --arg color "$TAG_COLOR" \
-  '{schemaVersion: 1, label: $label, message: $tag, color: $color}' \
+jq -n --arg name "$TAG_LABEL" --arg tag "$TAG" --arg color "$TAG_COLOR" \
+  '{"schemaVersion": 1, "label": $name, "message": $tag, "color": $color}' \
   > badges/tag.json
 aws s3 cp badges/tag.json "s3://${AWS_S3_BUCKET}/${RELEASE_TYPE}/badges/tag.json" \
   --cache-control "no-cache" --content-type "application/json"
