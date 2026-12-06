@@ -5,7 +5,7 @@
 **Image artifact:** `pantavisor-starter-dgx-spark.rootfs.wic` (+ `.wic.bmap`), about 1.1 GB
 
 **Build:** `./kas-container build kas/build-configs/release/nvidia-dgx-spark-scarthgap.yaml` — see the
-[build config table](/meta-pantavisor/overview/build-system#build-configs).
+[build config table](../../../overview/build-system.md#build-configs).
 
 :::warning Bring-up status
 Not yet tested in QEMU or booted on hardware. Needs a Pantavisor with the
