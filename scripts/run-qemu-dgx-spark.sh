@@ -52,6 +52,12 @@ mkdir -p "$STATE"
 if [ "$fresh" = 1 ] || [ ! -f "$STATE/disk.img" ]; then
 	cp --sparse=always "$image" "$STATE/disk.img"
 	truncate -s "$disk_size" "$STATE/disk.img"
+	image_size=$(stat -c %s "$image")
+	if [ "$(stat -c %s "$STATE/disk.img")" -lt "$image_size" ]; then
+		rm -f "$STATE/disk.img"
+		echo "--disk-size $disk_size is smaller than the image ($image_size bytes)" >&2
+		exit 1
+	fi
 	cp "$AAVMF_VARS" "$STATE/vars.fd"
 	echo "fresh disk ($disk_size) and EFI variables from $image"
 fi
