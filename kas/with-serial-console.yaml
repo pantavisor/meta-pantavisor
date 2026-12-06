@@ -12,4 +12,4 @@ header:
 # PL011 UART, which is what QEMU's virt machine exposes on -serial.
 local_conf_header:
   serial-console: |
-    PV_BOOT_OEMARGS = "console=ttyAMA0,115200"
+    PV_BOOT_OEMARGS:append = " console=ttyAMA0,115200"
