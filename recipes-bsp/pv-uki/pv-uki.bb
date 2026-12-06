@@ -27,7 +27,13 @@ INITRAMFS_DEPLOY_DIR_IMAGE = '${@oe.utils.conditional("INITRAMFS_MULTICONFIG", "
 # The same image serves every revision: the uefi-ab backend reads the booted
 # revision from the pv_rev file on the ESP it booted from, so the cmdline
 # carries no pv_rev (pantavisor's fallback is revision 0).
-PV_UKI_CMDLINE ?= "panic=2 root=/dev/ram rootfstype=ramfs rdinit=/usr/bin/pantavisor pv_quickboot"
+PV_UKI_CMDLINE ?= " \
+	panic=2 \
+	root=/dev/ram \
+	rootfstype=ramfs \
+	rdinit=/usr/bin/pantavisor \
+	pv_quickboot \
+"
 PV_UKI_CMDLINE_MACHINE ??= ""
 PV_BOOT_OEMARGS ??= ""
 
@@ -39,7 +45,12 @@ do_compile[depends] += " \
 	${@oe.utils.conditional('INITRAMFS_MULTICONFIG', '', '${INITRAMFS_IMAGE}:do_image_complete', '', d)} \
 "
 do_compile[mcdepends] += "${@oe.utils.conditional('INITRAMFS_MULTICONFIG', '', '', 'mc::${INITRAMFS_MULTICONFIG}:${INITRAMFS_IMAGE}:do_image_complete', d)}"
-do_compile[vardeps] += "PV_UKI_CMDLINE PV_UKI_CMDLINE_MACHINE PV_BOOT_OEMARGS DISTRO_VERSION"
+do_compile[vardeps] += " \
+	PV_UKI_CMDLINE \
+	PV_UKI_CMDLINE_MACHINE \
+	PV_BOOT_OEMARGS \
+	DISTRO_VERSION \
+"
 
 do_compile() {
 	# Without --os-release ukify embeds the build host's /etc/os-release.

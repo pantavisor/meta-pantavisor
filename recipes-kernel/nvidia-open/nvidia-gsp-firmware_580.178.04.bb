@@ -51,5 +51,8 @@ FILES:${PN} = "${nonarch_base_libdir}/firmware/nvidia"
 INHIBIT_PACKAGE_STRIP = "1"
 INHIBIT_SYSROOT_STRIP = "1"
 INHIBIT_PACKAGE_DEBUG_SPLIT = "1"
-INSANE_SKIP:${PN} = "arch already-stripped"
+INSANE_SKIP:${PN} = " \
+	arch \
+	already-stripped \
+"
 PACKAGE_ARCH = "${MACHINE_ARCH}"
