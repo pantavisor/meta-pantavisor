@@ -13,7 +13,7 @@ SRC_URI:append:panta-appengine = " \
     file://0002-fix-avoid-infinite-loop-when-closing-inherited-fd.patch \
 "
 
-SRCREV = "bfa6810a38463bb995d8c7aa7ed7788b53cb25af"
+SRCREV = "8bfb1773b27a36712911b031c64469fad2b6cfb0"
 
 PE = "1"
 PV = "6.0.5+git${SRCPV}"
