@@ -309,6 +309,37 @@ ls /etc/thttp/certs
 grep truststore /pv/logs/<revision>/pantavisor/pantavisor.log
 ```
 
+## Mbed TLS
+
+Pantavisor builds use Mbed TLS 3.6 on scarthgap and 2.28 on kirkstone. The
+version is chosen in `conf/distro/include/pv-mbedtls.inc` (variable
+`PV_MBEDTLS_VERSION`, from the core layer release) and applied through
+`PREFERRED_VERSION_mbedtls`.
+
+On 3.6 the layer installs its own complete config,
+`recipes-pv/mbedtls/files/pv-mbedtls-config.h`, over the library's
+`include/mbedtls/mbedtls_config.h` (see `recipes-pv/mbedtls/mbedtls_3.%.bbappend`).
+The library and everything built against it (pantavisor, libthttp, libevent)
+therefore see the same options: TLS 1.2 only, no PSA crypto core, no TLS 1.3.
+Certificate validity dates are deliberately not checked, because devices may
+have no clock (`MBEDTLS_HAVE_TIME_DATE` is not defined). The `-native` and
+`nativesdk` builds keep the stock config. Kirkstone keeps 2.28 and its own
+bbappend, `mbedtls_2.28%.bbappend`.
+
+To check which options a build uses, compare the installed header in the
+sysroot with the layer's copy:
+
+```sh
+./kas-container shell kas/build-configs/release/docker-x86_64-scarthgap.yaml \
+  -c "bitbake -e mbedtls | grep '^PV='"
+diff recipes-pv/mbedtls/files/pv-mbedtls-config.h \
+  build/tmp-scarthgap/sysroots-components/*/mbedtls/usr/include/mbedtls/mbedtls_config.h
+```
+
+On a device, the installed library version is visible with
+`ls /usr/lib/libmbedtls.so*` in the root container (for example
+`libmbedtls.so.21` for 3.6).
+
 ## Raspberry Pi Tryboot (rpi-tryboot)
 
 The `rpi-tryboot` feature enables A/B boot partition support for Raspberry Pi, building a unified boot image supporting all RPi variants from a single build.
