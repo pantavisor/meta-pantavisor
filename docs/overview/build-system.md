@@ -309,6 +309,65 @@ ls /etc/thttp/certs
 grep truststore /pv/logs/<revision>/pantavisor/pantavisor.log
 ```
 
+## Mbed TLS
+
+Pantavisor builds use Mbed TLS 3.6 on scarthgap and 2.28 on kirkstone. The
+version is chosen in `conf/distro/include/pv-mbedtls.inc` (variable
+`PV_MBEDTLS_VERSION`, from the core layer release) and applied through
+`PREFERRED_VERSION_mbedtls`. To use another version, set it in `local.conf`
+(which is read before the distro config, so it wins):
+
+```bitbake
+PV_MBEDTLS_VERSION = "2.28.%"
+```
+
+On 3.6 the layer installs its own complete config,
+`recipes-pv/mbedtls/files/pv-mbedtls-config.h`, over the library's
+`include/mbedtls/mbedtls_config.h` (see `recipes-pv/mbedtls/mbedtls_3.%.bbappend`).
+The library and everything built against it (pantavisor, libthttp, libevent)
+therefore see the same options: TLS 1.2 only, no PSA crypto core, no TLS 1.3.
+Certificate validity dates are deliberately not checked, because devices may
+have no clock (`MBEDTLS_HAVE_TIME_DATE` is not defined). The `-native` and
+`nativesdk` builds keep the stock config. Kirkstone keeps 2.28 and its own
+bbappend, `mbedtls_2.28%.bbappend`.
+
+The config applies to every target build of mbedtls 3.6 with this layer. Today
+only libevent, libthttp and Pantavisor use mbedtls in Pantavisor images, so a
+recipe that needs TLS 1.3, PSA crypto or certificate date checks needs its own
+mbedtls.
+
+To check the version a build uses and which options, compare the installed
+header in the sysroot with the layer's copy. The sysroot directory is named
+after the package architecture (`core2-64` for `docker-x86_64`; list
+`build/tmp-scarthgap/sysroots-components/` for others):
+
+```sh
+./kas-container shell kas/build-configs/release/docker-x86_64-scarthgap.yaml \
+  -c "bitbake -e mbedtls | grep '^PV='"
+diff recipes-pv/mbedtls/files/pv-mbedtls-config.h \
+  build/tmp-scarthgap/sysroots-components/core2-64/mbedtls/usr/include/mbedtls/mbedtls_config.h
+```
+
+The first command prints the library version (for example `PV="3.6.6"`); no
+output from `diff` means the sysroot has the layer's config.
+
+On a device, the libraries are part of Pantavisor's initramfs, not of a
+container. Open the Pantavisor console (see
+[local network access](../getting-started/operate/device-access/local-network.md#security))
+and list them:
+
+```sh
+ssh -p 8222 /@<device-ip>
+ls /usr/lib/libmbedtls.so*
+```
+
+`libmbedtls.so.21` is 3.6; 2.28 has a different soname. On the appengine
+Docker image, Pantavisor runs in the container itself:
+
+```sh
+docker exec pva-test sh -c 'ls /usr/lib/libmbedtls.so*'
+```
+
 ## Raspberry Pi Tryboot (rpi-tryboot)
 
 The `rpi-tryboot` feature enables A/B boot partition support for Raspberry Pi, building a unified boot image supporting all RPi variants from a single build.

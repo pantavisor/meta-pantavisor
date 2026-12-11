@@ -40,8 +40,8 @@ GOVERSION = "1.20.%"
 # enable system_distro build to bring in Xrecipes-core recipes
 PANTAVISOR_SYSTEM_DISTRO = "yes"
 
-# select mbedtls
-PREFERRED_VERSION_mbedtls = "2.28.%"
+# select the mbedtls version (3.6 on scarthgap, 2.28 on kirkstone)
+require conf/distro/include/pv-mbedtls.inc
 
 DISTRO_FEATURES:remove = "usrmerge"
 AGL_DEFAULT_DISTRO_FEATURES:remove = "usrmerge"

@@ -18,5 +18,5 @@ local_conf_header:
     PANTA_DEPLOY_DIR_IMAGE = "${TOPDIR}/tmp-${DISTRO_CODENAME}-pv-panta/deploy/images/${MACHINE}"
   pantavisor-remix: "# overriden empty by bsp-multi; done through conf/multiconfig/pv-panta.conf"
   panta-busybox: "# empty panta busybox version fix; will be set in pv-initramfs-panta.conf multiconfig"
-  panta-mbedtls: "# empty panta mbedtls version fix; will be set in pv-initramfs-panta.conf multiconfig"
+  panta-mbedtls: "# empty panta mbedtls version fix; set by conf/distro/include/pv-mbedtls.inc, which the panta-distro-bsp distro of the pv-initramfs-panta multiconfig requires"
 
