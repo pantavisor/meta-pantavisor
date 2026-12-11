@@ -5,7 +5,7 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=4b6551da9cb7d5b3017d1c0a3e31469b"
 
 DEPENDS = "libcap pkgconfig-native"
 
-SRC_URI = "git://github.com/pantavisor/lxc;protocol=https;branch=stable-6.0-BASE-f9ff9ea2a \
+SRC_URI = "git://github.com/pantavisor/lxc;protocol=https;branch=stable-6.0-BASE-2597434ae \
     file://0001-meson-do-not-force-gold-linker.patch \
 "
 
@@ -13,10 +13,10 @@ SRC_URI:append:panta-appengine = " \
     file://0002-fix-avoid-infinite-loop-when-closing-inherited-fd.patch \
 "
 
-SRCREV = "8bfb1773b27a36712911b031c64469fad2b6cfb0"
+SRCREV = "98a0aedbdffe2dfde17321e17358e7622a65bdf9"
 
 PE = "1"
-PV = "6.0.5+git${SRCPV}"
+PV = "6.0.6+git${SRCPV}"
 
 S = "${WORKDIR}/git"
 
