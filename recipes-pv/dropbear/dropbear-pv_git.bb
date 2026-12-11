@@ -17,10 +17,10 @@ RCONFLICTS:${PN} = "openssh-sshd openssh"
 # conflict with each other
 RDEPENDS:${PN}-dev = ""
 
-SRC_URI = "git://github.com/pantacor/dropbear-pv;branch=pv/base-DROPBEAR_2026.94;protocol=https"
-SRCREV = "711873f7eee6889de765c65888a5427df88fd45d"
+SRC_URI = "git://github.com/pantacor/dropbear-pv;branch=pv/base-DROPBEAR_2026.95;protocol=https"
+SRCREV = "719e1a722b4ebf3781f7a87166e4b421e44ae5cd"
 PE = "1"
-PV = "2026.94+git0+pv"
+PV = "2026.95+git0+pv"
 PKGV = "${PV}+${GITPKGV}"
 
 S = "${WORKDIR}/git"
