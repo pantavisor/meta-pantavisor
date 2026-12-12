@@ -1394,12 +1394,12 @@ l 0777 0 0 /usr/lib/liblxc.so.1 -> liblxc.so.1.8.0
 f 0755 0 0 /usr/lib/liblxc.so.1.8.0
 l 0777 0 0 /usr/lib/liblzma.so.5 -> liblzma.so.5.4.7
 f 0755 0 0 /usr/lib/liblzma.so.5.4.7
-f 0644 0 0 /usr/lib/libmbedcrypto.so.2.28.10
-l 0777 0 0 /usr/lib/libmbedcrypto.so.7 -> libmbedcrypto.so.2.28.10
-l 0777 0 0 /usr/lib/libmbedtls.so.14 -> libmbedtls.so.2.28.10
-f 0644 0 0 /usr/lib/libmbedtls.so.2.28.10
-l 0777 0 0 /usr/lib/libmbedx509.so.1 -> libmbedx509.so.2.28.10
-f 0644 0 0 /usr/lib/libmbedx509.so.2.28.10
+l 0777 0 0 /usr/lib/libmbedcrypto.so.16 -> libmbedcrypto.so.3.6.6
+f 0755 0 0 /usr/lib/libmbedcrypto.so.3.6.6
+l 0777 0 0 /usr/lib/libmbedtls.so.21 -> libmbedtls.so.3.6.6
+f 0755 0 0 /usr/lib/libmbedtls.so.3.6.6
+f 0755 0 0 /usr/lib/libmbedx509.so.3.6.6
+l 0777 0 0 /usr/lib/libmbedx509.so.7 -> libmbedx509.so.3.6.6
 l 0777 0 0 /usr/lib/libmd.so.0 -> libmd.so.0.1.0
 f 0755 0 0 /usr/lib/libmd.so.0.1.0
 l 0777 0 0 /usr/lib/libnl-3.so.200 -> libnl-3.so.200.26.0
