@@ -46,18 +46,30 @@ kernel and Pantavisor together. The image's GPT has three partitions:
 
 | # | Name | Contents |
 |---|---|---|
-| 1 | `esp_a` (vfat, 512 MB) | `EFI/BOOT/BOOTAA64.EFI`, `EFI/pantavisor/pv.efi`, `pv_rev` (`0` as flashed) |
-| 2 | `esp_b` (vfat, 512 MB) | `EFI/BOOT/BOOTAA64.EFI`; `EFI/pantavisor/pv.efi` and `pv_rev` after the first update |
+| 1 | `esp_a` (vfat, 512 MB) | `EFI/BOOT/BOOTAA64.EFI` (rescue), `EFI/pantavisor/pv.efi`, `pv_rev` (`0` as flashed) |
+| 2 | `esp_b` (vfat, 512 MB) | `EFI/BOOT/BOOTAA64.EFI` (rescue); `EFI/pantavisor/pv.efi` and `pv_rev` after the first update |
 | 3 | `root` (ext4) | `/trails/0` and the rest of `/storage`; grown to fill the disk on first boot |
 
 Pantavisor runs with `PV_BOOTLOADER_TYPE=uefi-ab`, set in
 `conf/machine/dgx-spark.conf` together with
 `PV_BOOTLOADER_A_PART_NAME=esp_a` and `PV_BOOTLOADER_B_PART_NAME=esp_b`:
-- On boot it creates a `Boot####` entry per ESP (`Pantavisor A`, `Pantavisor B`)
-  if they are missing.
+- On boot it creates two `Boot####` entries per ESP if they are missing:
+  `Pantavisor A`/`Pantavisor B` for `EFI/pantavisor/pv.efi`, and
+  `Pantavisor rescue A`/`Pantavisor rescue B` for `EFI/BOOT/BOOTAA64.EFI`.
 - An update copies the revision's UKI to the inactive ESP, writes the revision to
   its `pv_rev` and boots it once through `BootNext`.
-- When the revision commits, its ESP moves to the front of `BootOrder`.
+- When the revision commits, its ESP moves to the front of `BootOrder`, and the
+  revision is written to `/storage/boot/efiab.txt`.
+- `EFI/BOOT/BOOTAA64.EFI` is a rescue UKI: the same kernel and initramfs with
+  `pv_efiab_rescue` on the command line, built by `pv-uki` as
+  `pv-linux-rescue.efi` and never rewritten by Pantavisor. The firmware boots it
+  when it has no usable `Pantavisor` entry: on a freshly flashed disk, after
+  the EFI variables are reset, or when both slots fail to load. Rescue starts
+  no containers; it picks the committed revision (or the most recent one that
+  booted) from `/storage`, copies its UKI back to an ESP and boots it as a try.
+  The attempts it makes are kept in `/storage/boot/efiab-rescue.txt`; with no
+  revision left it stops with an error on the console. See
+  [uefi-ab](../../../../pantavisor/overview/bsp.md#uefi-ab).
 
 A revision that fails therefore falls back to the ESP at the front of
 `BootOrder`, which still holds the last good one. To see the entries and the
@@ -130,8 +142,10 @@ does the same, more slowly.
 ### 3. Boot
 
 Remove the USB stick and reboot. On a freshly flashed disk there are no
-`Pantavisor` boot entries yet, so the firmware boots `EFI/BOOT/BOOTAA64.EFI`
-from `esp_a`, which is revision 0; Pantavisor then creates the entries.
+`Pantavisor` boot entries yet, so the firmware boots the rescue UKI,
+`EFI/BOOT/BOOTAA64.EFI`, from `esp_a`. Rescue creates the entries and reboots
+into revision 0 on `esp_a`; the console shows
+`efiab: rescue: booting revision 0 from slot A` before that reboot.
 If the firmware boots something else, pick the NVMe under **Boot Override**.
 
 ## Notes
