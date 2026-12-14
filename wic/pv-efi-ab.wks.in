@@ -6,8 +6,8 @@
 # The root partition carries the pvr state (/trails/0) and is the one autogrow
 # resizes, so it stays last.
 #
-#   1 (esp_a) - vfat - EFI/BOOT/BOOTAA64.EFI, EFI/pantavisor/pv.efi, pv_rev (0)
-#   2 (esp_b) - vfat - EFI/BOOT/BOOTAA64.EFI; filled by the first update
+#   1 (esp_a) - vfat - EFI/BOOT/BOOTAA64.EFI (rescue), EFI/pantavisor/pv.efi, pv_rev (0)
+#   2 (esp_b) - vfat - EFI/BOOT/BOOTAA64.EFI (rescue); filled by the first update
 #   3 (root)  - ext4 - /trails, /storage contents (PV_STORAGE_DEVICE=LABEL=root)
 
 part --source bootimg-partition --fstype=vfat --label esp_a --part-name esp_a --part-type C12A7328-F81F-11D2-BA4B-00A0C93EC93B --fixed-size 512M --align 4096
