@@ -11,3 +11,7 @@ PANTAVISOR_MACHINE_FIRMWARE ?= ""
 PANTAVISOR_MACHINE_KERNEL_MODULES ?= ""
 
 
+
+# util-linux only recommends these two; use busybox nsenter (it has --caps,
+# which pventer needs to enter a container with its capabilities) and unshare
+BAD_RECOMMENDATIONS += "util-linux-nsenter util-linux-unshare"
