@@ -115,51 +115,48 @@ Run a specific test:
 
 ## Standalone container
 
-Besides the test harness, you can run the appengine image as a standalone
-container named `pva-test`, with a `pvtx.d` directory of [`.pvrexport.tgz`](/meta-pantavisor/overview/glossary#pvrexport)
-bundles to provision and a `storage-test` volume for persistent state:
+Besides the test harness, `./run.docker.sh` runs a standalone appengine instance from a setup
+json listing the [`.pvrexport.tgz`](/meta-pantavisor/overview/glossary#pvrexport) bundles to
+add on top of the factory revision. The bundled `templates/run.docker.json` adds
+`pv-example-app`:
 
 ```bash
-docker run --name pva-test -d --privileged \
-    -v $(pwd)/pvtx.d:/usr/lib/pantavisor/pvtx.d \
-    -v storage-test:/var/pantavisor/storage \
-    --entrypoint /bin/sh pantavisor-appengine:latest -c "sleep infinity"
-
-docker exec pva-test sh -c 'pv-appengine &'
+./run.docker.sh up -d -N pva-test templates/run.docker.json   # returns once the revision is DONE
+./run.docker.sh attach pva-test                               # follow the console, Ctrl-C detaches
+./run.docker.sh stop pva-test                                 # power off, keep storage
+./run.docker.sh start pva-test -d                             # boot it again
 ```
 
-The debug and reset commands below operate on this container.
+Reboots, updates and rollbacks keep the instance and its storage. The setup json format and
+the other commands are documented in the pantavisor repo, at `docs/testing/standalone.md`.
+
+The debug and reset commands below operate on this instance.
 
 ## Debug commands
 
 ```bash
 # Pantavisor logs
-docker exec pva-test cat /var/pantavisor/storage/logs/0/pantavisor/pantavisor.log
+./run.docker.sh exec pva-test cat /var/pantavisor/storage/logs/current/pantavisor/pantavisor.log
 
 # Container console log
-docker exec pva-test cat /var/pantavisor/storage/logs/0/<container>/lxc/console.log
+./run.docker.sh exec pva-test cat /var/pantavisor/storage/logs/current/<container>/lxc/console.log
 
 # Enter a container namespace
-docker exec -it pva-test pventer -c <container>
+./run.docker.sh exec pva-test pventer -c <container>
 
 # xconnect service graph
-docker exec pva-test pvcontrol graph ls
+./run.docker.sh exec pva-test pvcontrol graph ls
 
 # Daemon status
-docker exec pva-test pvcontrol daemons ls
+./run.docker.sh exec pva-test pvcontrol daemons ls
 ```
 
 ## Resetting state
 
-The `pvtx.d` provisioning scripts only run once per storage volume (keyed on
-`.pvtx-done`). To re-trigger provisioning:
+The setup json is only applied when the instance is created. To start over from it, remove
+the instance with its storage and create it again:
 
 ```bash
-# Option A — remove the storage volume entirely
-docker rm -f pva-test
-docker volume rm storage-test
-
-# Option B — remove only the done-marker (preserves existing state)
-docker exec pva-test rm /var/pantavisor/storage/.pvtx-done
-docker restart pva-test
+./run.docker.sh down pva-test
+./run.docker.sh up -d -N pva-test templates/run.docker.json
 ```

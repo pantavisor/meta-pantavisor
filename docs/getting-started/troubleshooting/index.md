@@ -91,10 +91,11 @@ These apply when building Pantavisor images with Yocto or testing with `pv-appen
 
 **SRCREV bumps**: Always verify the commit hash against the actual remote — squash merges rewrite hashes. Update `PKGV` to match the latest tag reachable from the new SRCREV.
 
-**Stale storage volume**: When testing with `pv-appengine`, pvtx.d scripts only run once per storage volume (when `.pvtx-done` is absent). Delete and recreate the volume between test runs:
+**Stale appengine instance**: `run.docker.sh` applies an instance's setup json only when it creates it. Remove the instance and create it again between test runs:
 
 ```bash
-docker volume rm storage-test
+./run.docker.sh down pva-test
+./run.docker.sh up -d pva-test.json
 ```
 
 See the [FAQ](./faq/) for more specific questions and answers.

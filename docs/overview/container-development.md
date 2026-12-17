@@ -139,10 +139,18 @@ cat > recipes-containers/pv-examples/files/pv-example-mytest.args.json << 'EOF'
 }
 EOF
 
-# 3. Build and deploy for testing
+# 3. Build, then boot it from the unpacked appengine distro (the deploy dir is one level up)
 ./kas-container build kas/build-configs/release/docker-x86_64-scarthgap.yaml:kas/with-workspace.yaml \
     --target pv-example-mytest
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-mytest.pvrexport.tgz pvtx.d/
+cd build/tmp-scarthgap/deploy/images/docker-x86_64/pantavisor-appengine-distro-docker-x86_64-<version>/
+./run.docker.sh install-docker
+cat > pva-test.json <<'EOF'
+{"#spec": "pv-appengine@1", "setup": {"containers": {"tarballs": [
+	"../pv-example-mytest.pvrexport.tgz"
+]}}}
+EOF
+./run.docker.sh down pva-test > /dev/null 2>&1
+./run.docker.sh up -d pva-test.json
 ```
 
 ## Inspecting Pvrexports

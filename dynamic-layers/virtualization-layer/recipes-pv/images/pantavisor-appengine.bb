@@ -9,15 +9,19 @@ DOCKER_IMAGE_NAME = "pantavisor-appengine"
 DOCKER_IMAGE_TAG = "1.0"
 DOCKER_IMAGE_EXTRA_TAGS = "latest"
 
+# the release BSP carries this rootfs, see pantavisor-bsp do_appengine_release
+IMAGE_FSTYPES += "tar.gz"
+
+# The factory BSP: the release one carries this image, so it cannot be seeded here
 do_install_bsp_pvtx[depends] = "pantavisor-bsp:do_compile"
 do_install_bsp_pvtx() {
     install -d ${IMAGE_ROOTFS}/usr/lib/pantavisor/pvtx.d
     bsp_tgz=""
-    for f in ${DEPLOY_DIR_IMAGE}/pantavisor-bsp-${MACHINE}.pvrexport.tgz; do
+    for f in ${DEPLOY_DIR_IMAGE}/pantavisor-appengine-factory-bsp-${MACHINE}.pvrexport.tgz; do
         [ -e "$f" ] && bsp_tgz="$f" && break
     done
     if [ -z "$bsp_tgz" ]; then
-        bbfatal "pantavisor-appengine: BSP tarball not found in ${DEPLOY_DIR_IMAGE}"
+        bbfatal "pantavisor-appengine: factory BSP tarball not found in ${DEPLOY_DIR_IMAGE}"
     fi
     install -m 644 "$bsp_tgz" ${IMAGE_ROOTFS}/usr/lib/pantavisor/pvtx.d/bsp.tgz
 }

@@ -17,7 +17,7 @@ PV_PVTEST_CONTAINERS_ALL = "${PV_PVTEST_CONTAINERS} ${@bb.utils.contains('PANTAV
 
 do_create_tarball[depends] = "${@' '.join(['%s:do_image_complete' % x for x in d.getVar('PV_APPENGINE_CONTAINERS').split()])}"
 do_create_tarball[depends] += "${@' '.join(['%s:do_image_complete' % x for x in d.getVar('PV_PVTEST_CONTAINERS_ALL').split()])}"
-do_create_tarball[depends] += "pantavisor:do_deploy pvr:do_deploy"
+do_create_tarball[depends] += "pantavisor:do_deploy pvr:do_deploy pantavisor-bsp:do_appengine_release"
 
 DEPLOY_FILES ?= "${@' '.join(['%s-docker.tar' % x for x in d.getVar('PV_APPENGINE_CONTAINERS').split()])}"
 
@@ -26,7 +26,7 @@ DEPLOY_FILES ?= "${@' '.join(['%s-docker.tar' % x for x in d.getVar('PV_APPENGIN
 # land under another name or path (see below).
 PVTEST_HOST_DIR = "${DEPLOY_DIR_IMAGE}/pvtest/host"
 
-WORKDIR_FILES ?= "test.docker.sh test.native.sh run.docker.sh device.txt"
+WORKDIR_FILES ?= "test.docker.sh test.native.sh run.docker.sh pv-appengine-boot device.txt"
 
 PVTEST_HOST_FILES ?= "docker-README.md workspace-README.md native-README.md host-common host-docker templates/run.docker.json"
 
@@ -84,7 +84,7 @@ do_create_tarball() {
         cp -v "${PVTEST_HOST_DIR}/$filename" "${STAGING_DIR}/"
         cp -v "${PVTEST_HOST_DIR}/$filename" "${DEPLOY_DIR_IMAGE}/"
     done
-    chmod 0755 "${STAGING_DIR}/test.docker.sh" "${STAGING_DIR}/test.native.sh" "${STAGING_DIR}/run.docker.sh"
+    chmod 0755 "${STAGING_DIR}/test.docker.sh" "${STAGING_DIR}/test.native.sh" "${STAGING_DIR}/run.docker.sh" "${STAGING_DIR}/pv-appengine-boot"
 
     install -m 0644 "${PVTEST_HOST_DIR}/docker-README.md"    "${STAGING_DIR}/README.md"
     install -m 0644 "${PVTEST_HOST_DIR}/workspace-README.md" "${STAGING_DIR}/workspace-README.md"
@@ -124,6 +124,14 @@ do_create_tarball() {
             bbwarn "pvtest container export not found: $f"
         fi
     done
+
+    # the release BSP, carrying the App Engine rootfs, for the BSP update tests
+    bsp="${DEPLOY_DIR_IMAGE}/pantavisor-bsp-${MACHINE}.pvrexport.tgz"
+    if [ -e "$bsp" ]; then
+        cp -vL "$bsp" "$tgt_local/pantavisor-bsp.pvrexport.tgz"
+    else
+        bbfatal "release BSP not found: $bsp"
+    fi
 
     # remote/ only ever references pv-example-app
     cp -v "$tgt_local/pv-example-app.pvrexport.tgz" "$tgt_remote/"

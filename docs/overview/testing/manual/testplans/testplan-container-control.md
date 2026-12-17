@@ -29,35 +29,31 @@ For pv-ctrl API tests, see [testplan-pvctrl.md](testplan-pvctrl.md).
 | `pv-example-app` | `container` | none | Yes (shell trap) | Tests lenient stop path (graceful exit via SIGTERM) |
 
 ```bash
-docker load < build/tmp-scarthgap/deploy/images/docker-x86_64/pantavisor-appengine-docker.tar
+cd build/tmp-scarthgap/deploy/images/docker-x86_64/pantavisor-appengine-distro-docker-x86_64-<version>/
+./run.docker.sh install-docker
 ```
 
 ### Common Setup
 
+Run in that distro directory; the pvrexports are one level up, in the deploy directory:
+
 ```bash
-docker rm -f pva-test 2>/dev/null
-docker volume rm storage-test 2>/dev/null
-mkdir -p pvtx.d
-rm -f pvtx.d/*.pvrexport.tgz
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-unix-server.pvrexport.tgz pvtx.d/
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-unix-client.pvrexport.tgz pvtx.d/
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-cleanexit.pvrexport.tgz pvtx.d/
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-app.pvrexport.tgz pvtx.d/
-
-docker run --name pva-test -d --privileged \
-    -v $(pwd)/pvtx.d:/usr/lib/pantavisor/pvtx.d \
-    -v storage-test:/var/pantavisor/storage \
-    --entrypoint /bin/sh pantavisor-appengine:latest -c "sleep infinity"
-
-docker exec pva-test sh -c 'pv-appengine &'
-sleep 15
+./run.docker.sh down pva-test > /dev/null 2>&1
+cat > pva-test.json <<'EOF'
+{"#spec": "pv-appengine@1", "setup": {"containers": {"tarballs": [
+	"../pv-example-unix-server.pvrexport.tgz",
+	"../pv-example-unix-client.pvrexport.tgz",
+	"../pv-example-cleanexit.pvrexport.tgz",
+	"../pv-example-app.pvrexport.tgz"
+]}}}
+EOF
+./run.docker.sh up -d pva-test.json
 ```
 
 ### Common Teardown
 
 ```bash
-docker rm -f pva-test
-docker volume rm storage-test
+./run.docker.sh down pva-test
 ```
 
 ---
@@ -70,11 +66,11 @@ docker volume rm storage-test
 
 ```bash
 # Confirm both containers are running
-docker exec pva-test pvcontrol ls
+./run.docker.sh exec pva-test pvcontrol ls
 # Expected: unix-server with restart_policy "container", unix-client with "system"
 
 # Try to stop the system-policy container
-docker exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
     --data '{"action":"stop"}' http://localhost/containers/pv-example-unix-client
 # Expected: HTTP 403 (forbidden — system containers cannot be stopped via API)
 ```
@@ -83,11 +79,11 @@ docker exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
 
 ```bash
 # Container should still be running
-docker exec pva-test lxc-ls -f
+./run.docker.sh exec pva-test lxc-ls -f
 # Expected: pv-example-unix-client RUNNING
 
 # Also test nonexistent container
-docker exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
     --data '{"action":"stop"}' http://localhost/containers/nonexistent-container
 # Expected: HTTP 404
 ```
@@ -111,11 +107,11 @@ Verify that `user_stopped` flag is set and auto-recovery does not restart the co
 
 ```bash
 # Confirm container is running with container policy
-docker exec pva-test pvcontrol ls
+./run.docker.sh exec pva-test pvcontrol ls
 # Expected: pv-example-unix-server restart_policy "container", status STARTED
 
 # Stop the container
-docker exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
     --data '{"action":"stop"}' http://localhost/containers/pv-example-unix-server
 # Expected: HTTP 200 OK
 ```
@@ -124,20 +120,20 @@ docker exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
 
 ```bash
 # Check container status
-docker exec pva-test pvcontrol ls
+./run.docker.sh exec pva-test pvcontrol ls
 # Expected: pv-example-unix-server status = STOPPED
 
-docker exec pva-test lxc-ls -f
+./run.docker.sh exec pva-test lxc-ls -f
 # Expected: pv-example-unix-server STOPPED
 
 # Check user_stopped flag
-docker exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl \
     http://localhost/containers 2>/dev/null | grep -A20 unix-server
 # Expected: "user_stopped": "true"
 
 # Verify container stays stopped (auto-recovery not triggered)
 sleep 10
-docker exec pva-test lxc-ls -f
+./run.docker.sh exec pva-test lxc-ls -f
 # Expected: pv-example-unix-server still STOPPED
 ```
 
@@ -160,11 +156,11 @@ docker exec pva-test lxc-ls -f
 
 ```bash
 # Container should be stopped from Test 2
-docker exec pva-test lxc-ls -f
+./run.docker.sh exec pva-test lxc-ls -f
 # Expected: pv-example-unix-server STOPPED
 
 # Start it
-docker exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
     --data '{"action":"start"}' http://localhost/containers/pv-example-unix-server
 # Expected: HTTP 200 OK
 
@@ -174,14 +170,14 @@ sleep 5
 ### Verify
 
 ```bash
-docker exec pva-test lxc-ls -f
+./run.docker.sh exec pva-test lxc-ls -f
 # Expected: pv-example-unix-server RUNNING
 
-docker exec pva-test pvcontrol ls
+./run.docker.sh exec pva-test pvcontrol ls
 # Expected: pv-example-unix-server status = STARTED
 
 # Check user_stopped is cleared
-docker exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl \
     http://localhost/containers 2>/dev/null | grep -A20 unix-server
 # Expected: "user_stopped": "false"
 ```
@@ -204,11 +200,11 @@ docker exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl \
 
 ```bash
 # Get current PID
-docker exec pva-test pvcontrol ls
+./run.docker.sh exec pva-test pvcontrol ls
 # Note the pid value for pv-example-unix-server
 
 # Restart
-docker exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
     --data '{"action":"restart"}' http://localhost/containers/pv-example-unix-server
 # Expected: HTTP 200 OK
 
@@ -218,14 +214,14 @@ sleep 10
 ### Verify
 
 ```bash
-docker exec pva-test pvcontrol ls
+./run.docker.sh exec pva-test pvcontrol ls
 # Expected: pv-example-unix-server STARTED with a different (new) pid
 
-docker exec pva-test lxc-ls -f
+./run.docker.sh exec pva-test lxc-ls -f
 # Expected: pv-example-unix-server RUNNING
 
 # user_stopped should be false
-docker exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl \
     http://localhost/containers 2>/dev/null | grep -A20 unix-server
 # Expected: "user_stopped": "false", "current_retries": 0 or 1
 ```
@@ -249,15 +245,15 @@ docker exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl \
 
 ```bash
 # Stop first
-docker exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
     --data '{"action":"stop"}' http://localhost/containers/pv-example-unix-server
 sleep 3
 
-docker exec pva-test lxc-ls -f
+./run.docker.sh exec pva-test lxc-ls -f
 # Expected: pv-example-unix-server STOPPED
 
 # Now restart from stopped state
-docker exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
     --data '{"action":"restart"}' http://localhost/containers/pv-example-unix-server
 # Expected: HTTP 200 OK
 
@@ -267,10 +263,10 @@ sleep 5
 ### Verify
 
 ```bash
-docker exec pva-test lxc-ls -f
+./run.docker.sh exec pva-test lxc-ls -f
 # Expected: pv-example-unix-server RUNNING
 
-docker exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl \
     http://localhost/containers 2>/dev/null | grep -A20 unix-server
 # Expected: "user_stopped": "false"
 ```
@@ -292,7 +288,7 @@ docker exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl \
 ### Execute
 
 ```bash
-docker exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl \
     http://localhost/containers 2>/dev/null | python3 -m json.tool
 ```
 
@@ -318,38 +314,38 @@ with no mount accumulation after multiple restart cycles.
 
 ```bash
 # Get baseline mount count
-docker exec pva-test cat /proc/mounts | grep unix-server | wc -l
+./run.docker.sh exec pva-test cat /proc/mounts | grep unix-server | wc -l
 # Expected: 2 (root.squashfs + lxc-overlay)
 
 # Perform 3 restart cycles
 for i in 1 2 3; do
-    docker exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
+    ./run.docker.sh exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
         --data '{"action":"restart"}' http://localhost/containers/pv-example-unix-server 2>/dev/null
     sleep 5
 done
 
-docker exec pva-test cat /proc/mounts | grep unix-server | wc -l
+./run.docker.sh exec pva-test cat /proc/mounts | grep unix-server | wc -l
 # Expected: 2 (same as baseline — no accumulation)
-docker exec pva-test cat /proc/mounts | grep unix-server
+./run.docker.sh exec pva-test cat /proc/mounts | grep unix-server
 ```
 
 ### Verify
 
 ```bash
 # Also verify stop+start cycle doesn't accumulate
-docker exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
     --data '{"action":"stop"}' http://localhost/containers/pv-example-unix-server 2>/dev/null
 sleep 2
 
 # Volumes should be unmounted while stopped
-docker exec pva-test cat /proc/mounts | grep unix-server | wc -l
+./run.docker.sh exec pva-test cat /proc/mounts | grep unix-server | wc -l
 # Expected: 0 (all unmounted)
 
-docker exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
     --data '{"action":"start"}' http://localhost/containers/pv-example-unix-server 2>/dev/null
 sleep 5
 
-docker exec pva-test cat /proc/mounts | grep unix-server | wc -l
+./run.docker.sh exec pva-test cat /proc/mounts | grep unix-server | wc -l
 # Expected: 2 (fresh mounts, no accumulation)
 ```
 
@@ -376,20 +372,20 @@ so it will eventually stop permanently after exhausting `max_retries`.
 
 ```bash
 # Stop cleanexit to prevent it from cycling (it may be in RECOVERING state)
-docker exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
     --data '{"action":"stop"}' http://localhost/containers/pv-example-cleanexit 2>/dev/null
 sleep 2
 
 # Verify stopped
-docker exec pva-test lxc-ls -f | grep cleanexit
+./run.docker.sh exec pva-test lxc-ls -f | grep cleanexit
 # Expected: STOPPED
 
 # Restart it — should reset retries and start fresh
-docker exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
     --data '{"action":"restart"}' http://localhost/containers/pv-example-cleanexit 2>/dev/null
 
 sleep 2
-docker exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl \
     http://localhost/containers 2>/dev/null | python3 -c "
 import sys, json
 for c in json.load(sys.stdin):
@@ -400,14 +396,14 @@ for c in json.load(sys.stdin):
 
 # Stop it before it cycles through max_retries
 sleep 5
-docker exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
     --data '{"action":"stop"}' http://localhost/containers/pv-example-cleanexit 2>/dev/null
 
 # Now start (not restart) — should also reset retries
-docker exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
     --data '{"action":"start"}' http://localhost/containers/pv-example-cleanexit 2>/dev/null
 sleep 2
-docker exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl \
     http://localhost/containers 2>/dev/null | python3 -c "
 import sys, json
 for c in json.load(sys.stdin):
@@ -417,7 +413,7 @@ for c in json.load(sys.stdin):
 # Expected: status=STARTED, retries=0
 
 # Stop to prevent cycling
-docker exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
     --data '{"action":"stop"}' http://localhost/containers/pv-example-cleanexit 2>/dev/null
 ```
 
@@ -442,16 +438,16 @@ to the 5-second grace-period force-stop.
 
 ```bash
 # pv-example-app has a SIGTERM trap — exits cleanly
-docker exec pva-test lxc-ls -f | grep pv-example-app
+./run.docker.sh exec pva-test lxc-ls -f | grep pv-example-app
 # Expected: RUNNING
 
 # Stop it — should exit quickly (before 5s grace timeout)
 start=$(date +%s)
-docker exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl -X PUT --unix-socket /run/pantavisor/pv/pv-ctrl \
     --data '{"action":"stop"}' http://localhost/containers/pv-example-app
 # Poll until STOPPED
 for i in $(seq 1 10); do
-    s=$(docker exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl \
+    s=$(./run.docker.sh exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl \
         http://localhost/containers 2>/dev/null | \
         python3 -c "import sys,json; [print(c['status']) for c in json.load(sys.stdin) if c['name']=='pv-example-app']")
     [ "$s" = "STOPPED" ] && break
@@ -466,12 +462,12 @@ echo "Stop took $((end - start))s"
 
 ```bash
 # Container stays stopped (user_stopped prevents auto-recovery)
-docker exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl \
+./run.docker.sh exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl \
     http://localhost/containers 2>/dev/null | python3 -m json.tool | grep -A2 pv-example-app
 # Expected: status=STOPPED, user_stopped=true
 
 # Check pantavisor log for the lenient stop path
-docker exec pva-test cat /var/pantavisor/storage/logs/0/pantavisor/pantavisor.log | \
+./run.docker.sh exec pva-test cat /var/pantavisor/storage/logs/current/pantavisor/pantavisor.log | \
     grep -E "(lenient|exited during lenient|force stopping)" | tail -5
 # Expected: "leniently stopping platform 'pv-example-app'"
 #           "platform 'pv-example-app' exited during lenient stop"
@@ -501,7 +497,7 @@ containers end up STOPPED with `user_stopped: true`, but through different paths
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | 403 on stop (expected for Test 1) | restart_policy is "system" | Correct — system containers cannot be stopped |
-| 403 on stop (unexpected for Test 2) | args.json not picked up | Rebuild with clean storage volume |
+| 403 on stop (unexpected for Test 2) | args.json not picked up | Rebuild, then `./run.docker.sh down pva-test` and `up` again |
 | Container restarts after stop | user_stopped not set | Check pantavisor SRCREV matches workspace |
 | Missing user_stopped in GET | Old pantavisor build | Rebuild with workspace overlay |
 | pvcurl hangs | Connection not closing | Add timeout or use `-o /dev/null` |
