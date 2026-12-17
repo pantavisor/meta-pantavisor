@@ -67,6 +67,12 @@ compile_mcdepends = '\
 	'
 do_compile[mcdepends] += '${compile_mcdepends}'
 
+# App Engine: do_compile exports the factory BSP, which the pantavisor-appengine image seeds;
+# do_appengine_release then adds that image's rootfs to make the release BSP.
+PV_BSP_APPENGINE_IMAGE ?= ""
+PV_BSP_APPENGINE_IMAGE:docker ?= "pantavisor-appengine"
+PV_BSP_APPENGINE_FACTORY = "pantavisor-appengine-factory-bsp-${MACHINE}.pvrexport.tgz"
+
 # Add mcdepends for rpi-tryboot kernel modules
 RPI_TRYBOOT_MCDEPENDS = "\
     ${@'rpi-kernel' in (d.getVar('BBMULTICONFIG') or '').split() and ' mc::rpi-kernel:linux-raspberrypi:do_deploy' or ''} \
@@ -375,14 +381,7 @@ EOF
 
     pvr add; pvr commit; pvr checkout -c
 
-    if [ -f "${WORKDIR}/pvs/key.default.pem" ]; then
-        export PVR_SIG_KEY="${WORKDIR}/pvs/key.default.pem"
-    fi
-    if [ -f "${WORKDIR}/pvs/x5c.default.pem" ]; then
-        export PVR_X5C_PATH="${WORKDIR}/pvs/x5c.default.pem"
-    fi
-    # pv-trust: the platform key, which ca-certificates.crt trusts
-    ${@pv_trust_sign_env(d, 'platform')}
+    pvbsp_sign_env
 
     if [ "${UBOOT_SIGN_ENABLE}" = "1" -a -f "bsp/pantavisor.fit" ]; then
         pvr_extra_sig_args="--exclude bsp/pantavisor.fit"
@@ -400,9 +399,59 @@ EOF
     pvr sig ls
     pvr add; pvr commit
     mkdir -p ${DEPLOY_DIR_IMAGE}
-    pvr export ${DEPLOY_DIR_IMAGE}/${PN}-${MACHINE}.pvrexport.tgz
+
+    if [ -n "${PV_BSP_APPENGINE_IMAGE}" ]; then
+        pvr export ${DEPLOY_DIR_IMAGE}/${PV_BSP_APPENGINE_FACTORY}
+    else
+        pvr export ${DEPLOY_DIR_IMAGE}/${PN}-${MACHINE}.pvrexport.tgz
+    fi
 
     # export pvs
     rm -rf ${DEPLOY_DIR_IMAGE}/${PN}-pvs
     cp -rf ${PVR_PVBSPIT_CONFIG_DIR}/pvs ${DEPLOY_DIR_IMAGE}/${PN}-pvs
+}
+
+pvbsp_sign_env() {
+    if [ -f "${WORKDIR}/pvs/key.default.pem" ]; then
+        export PVR_SIG_KEY="${WORKDIR}/pvs/key.default.pem"
+    fi
+    if [ -f "${WORKDIR}/pvs/x5c.default.pem" ]; then
+        export PVR_X5C_PATH="${WORKDIR}/pvs/x5c.default.pem"
+    fi
+    # pv-trust: the platform key, which ca-certificates.crt trusts
+    ${@pv_trust_sign_env(d, 'platform')}
+}
+
+fakeroot do_appengine_release() {
+    export TMPDIR=${WORKDIR}/tmp
+    export PVR_CONFIG_DIR="${PVR_PVBSPIT_CONFIG_DIR}"
+    export PVR_DISABLE_SELF_UPGRADE=true
+    pvbsp_sign_env
+
+    rootfs_tgz=""
+    for f in ${DEPLOY_DIR_IMAGE}/${PV_BSP_APPENGINE_IMAGE}-${MACHINE}.rootfs.tar.gz ${DEPLOY_DIR_IMAGE}/${PV_BSP_APPENGINE_IMAGE}-${MACHINE}.tar.gz; do
+        [ -e "$f" ] && rootfs_tgz="$f" && break
+    done
+    if [ -z "$rootfs_tgz" ]; then
+        bbfatal "${PV_BSP_APPENGINE_IMAGE} tar.gz not found in ${DEPLOY_DIR_IMAGE}"
+    fi
+    # the first-boot seeds only fill empty storage, so updates leave them out
+    gzip -dc "$rootfs_tgz" | tar --delete --wildcards -f - './usr/lib/pantavisor/pvtx.d/*' | gzip -n > bsp/appengine.tar.gz
+    # the host boots this rootfs, so the initrd has no use
+    rm -f bsp/pantavisor
+    jq 'del(.initrd) | .appengine_rootfs = "appengine.tar.gz"' bsp/run.json > bsp/run.json.tmp
+    mv bsp/run.json.tmp bsp/run.json
+    pvr add; pvr commit
+    pvr sig up
+    pvr sig ls
+    pvr add; pvr commit
+    pvr export ${DEPLOY_DIR_IMAGE}/${PN}-${MACHINE}.pvrexport.tgz
+}
+do_appengine_release[dirs] = "${PVBSPSTATE}"
+
+python () {
+    image = d.getVar('PV_BSP_APPENGINE_IMAGE')
+    if image:
+        d.appendVarFlag('do_appengine_release', 'depends', ' %s:do_image_complete' % image)
+        bb.build.addtask('do_appengine_release', 'do_build', 'do_compile', d)
 }

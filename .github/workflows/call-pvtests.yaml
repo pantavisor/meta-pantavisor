@@ -122,7 +122,7 @@ jobs:
       - name: Load Docker images
         working-directory: ${{ env.WORKSPACE }}
         run: |
-          chmod +x test.docker.sh
+          chmod +x test.docker.sh pv-appengine-boot
           CI_MODE=true ./test.docker.sh install-docker
 
       - name: Run pvtests

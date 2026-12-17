@@ -75,17 +75,13 @@ cd /path/to/meta-pantavisor
 ./kas-container build kas/build-configs/release/docker-x86_64-scarthgap.yaml:kas/with-workspace.yaml
 
 # 3. Reload docker image
-docker load < build/tmp-scarthgap/deploy/images/docker-x86_64/pantavisor-appengine-docker.tar
+cd build/tmp-scarthgap/deploy/images/docker-x86_64/pantavisor-appengine-distro-docker-x86_64-<version>/
+./run.docker.sh install-docker
 
-# 4. Test (fresh storage)
-docker rm -f pva-test; docker volume rm storage-test
-docker run --name pva-test -d --privileged \
-    -v $(pwd)/pvtx.d:/usr/lib/pantavisor/pvtx.d \
-    -v storage-test:/var/pantavisor/storage \
-    --entrypoint /bin/sh pantavisor-appengine:latest -c "sleep infinity"
-docker exec pva-test sh -c 'pv-appengine &'
-sleep 15
-docker exec pva-test lxc-ls -f
+# 4. Test (fresh storage), with a setup json listing your containers (see manual testing)
+./run.docker.sh down pva-test > /dev/null 2>&1
+./run.docker.sh up -d pva-test.json
+./run.docker.sh exec pva-test lxc-ls -f
 ```
 
 ### Testing xconnect Plugin Changes
@@ -100,15 +96,11 @@ cd /path/to/meta-pantavisor
 ./kas-container build kas/build-configs/release/docker-x86_64-scarthgap.yaml:kas/with-workspace.yaml
 
 # 3. Reload and test
-docker load < build/tmp-scarthgap/deploy/images/docker-x86_64/pantavisor-appengine-docker.tar
-docker rm -f pva-test; docker volume rm storage-test
-docker run --name pva-test -d --privileged \
-    -v $(pwd)/pvtx.d:/usr/lib/pantavisor/pvtx.d \
-    -v storage-test:/var/pantavisor/storage \
-    --entrypoint /bin/sh pantavisor-appengine:latest -c "sleep infinity"
-docker exec pva-test sh -c 'pv-appengine &'
-sleep 15
-docker exec pva-test pvcontrol graph ls
+cd build/tmp-scarthgap/deploy/images/docker-x86_64/pantavisor-appengine-distro-docker-x86_64-<version>/
+./run.docker.sh install-docker
+./run.docker.sh down pva-test > /dev/null 2>&1
+./run.docker.sh up -d pva-test.json
+./run.docker.sh exec pva-test pvcontrol graph ls
 ```
 
 ### Bumping pantavisor SRCREV
@@ -157,5 +149,6 @@ git clean -fdx
 
 After rebuilding, always reload the docker image before testing:
 ```bash
-docker load < build/tmp-scarthgap/deploy/images/docker-x86_64/pantavisor-appengine-docker.tar
+cd build/tmp-scarthgap/deploy/images/docker-x86_64/pantavisor-appengine-distro-docker-x86_64-<version>/
+./run.docker.sh install-docker
 ```
