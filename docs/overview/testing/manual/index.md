@@ -9,10 +9,9 @@ coding on pantavisor or on a container recipe. For the structured pvtest suite s
 [Automated Testing](../../../../pantavisor/testing/index.md).
 
 This page covers the layer's half: building the image and getting it onto your docker host.
-Everything about the container once it exists — the entrypoint, its config, storage and log
-layout, `pventer`/`pvcurl`/`pvcontrol` recipes, cleanup — is the runtime's own documentation,
-in the pantavisor repo at `docs/overview/appengine.md`, since that is where `pv-appengine`
-lives.
+Instances are booted and driven with `run.docker.sh` from the unpacked appengine distro; its
+commands and setup json are documented in the pantavisor repo at
+`docs/testing/standalone.md`, since that is where it lives.
 
 ## Build
 
@@ -36,21 +35,27 @@ BitBake may not detect file-level changes inside a recipe's `files/` directory, 
 clean rebuild when touching container payloads or test data — see
 [the build page](../automated/index.md#build) for the full `cleansstate` incantation.
 
-## Load
+## Load and boot
 
 ```bash
-docker load < build/tmp-scarthgap/deploy/images/docker-x86_64/pantavisor-appengine-docker.tar
+cd build/tmp-scarthgap/deploy/images/docker-x86_64/pantavisor-appengine-distro-docker-x86_64-<version>/
+./run.docker.sh install-docker
 ```
 
-Container pvrexports for the appengine's first-boot `pvtx.d`:
+The test plans boot an instance named `pva-test` from a `pva-test.json` listing the container
+pvrexports to add on top of the factory revision, relative to the json: the deploy directory
+is one level up.
 
 ```bash
-mkdir -p pvtx.d
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-*.pvrexport.tgz pvtx.d/
+cat > pva-test.json <<'EOF'
+{"#spec": "pv-appengine@1", "setup": {"containers": {"tarballs": [
+	"../pv-example-app.pvrexport.tgz"
+]}}}
+EOF
+./run.docker.sh up -d pva-test.json      # returns once the revision is DONE
+./run.docker.sh exec pva-test lxc-ls -f
+./run.docker.sh down pva-test            # remove the instance and its storage
 ```
-
-From here, see the pantavisor repo's `docs/overview/appengine.md` for how to start and drive
-the container.
 
 ## Build-side troubleshooting
 
@@ -58,7 +63,7 @@ the container.
 |---------|-------|-----|
 | xconnect/pvcontrol/rngdaemon missing from the image | `+=` used in a distro include | Use `:append` for `PANTAVISOR_FEATURES` — `+=` clobbers the `??=` defaults from `pvbase.bbclass` |
 | `path mismatch [1 link]` | Pseudo database corruption | `bitbake -c cleansstate <recipe>` |
-| pvtx.d not processed at boot | Storage volume reused from a previous run | `docker volume rm storage-test` |
+| Setup changes not applied | Instance reused from a previous run | `./run.docker.sh down pva-test`, then `up` again |
 | Stale binary after a source change | `externalsrc` doesn't change task signatures | `bitbake -c cleansstate pantavisor` before rebuilding |
 
 ## Test plans

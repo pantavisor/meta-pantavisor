@@ -29,22 +29,17 @@ For pv-ctrl API tests, see [testplan-pvctrl.md](testplan-pvctrl.md).
     --target pv-example-random \
     --target pv-example-app-crash
 
-docker load < build/tmp-scarthgap/deploy/images/docker-x86_64/pantavisor-appengine-docker.tar
+cd build/tmp-scarthgap/deploy/images/docker-x86_64/pantavisor-appengine-distro-docker-x86_64-<version>/
+./run.docker.sh install-docker
 ```
 
-### Common Setup
-
-```bash
-docker rm -f pva-test 2>/dev/null
-docker volume rm storage-test 2>/dev/null
-mkdir -p pvtx.d
-```
+The commands below run in that distro directory. Each test lists its pvrexports in
+`pva-test.json`, relative to it: the deploy directory is one level up.
 
 ### Common Teardown
 
 ```bash
-docker rm -f pva-test
-docker volume rm storage-test
+./run.docker.sh down pva-test
 ```
 
 ---
@@ -56,43 +51,40 @@ docker volume rm storage-test
 ### Setup
 
 ```bash
-rm -f pvtx.d/*.pvrexport.tgz
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-recovery.pvrexport.tgz pvtx.d/
+cat > pva-test.json <<'EOF'
+{"#spec": "pv-appengine@1", "setup": {"containers": {"tarballs": [
+	"../pv-example-recovery.pvrexport.tgz"
+]}}}
+EOF
 ```
 
 ### Execute
 
 ```bash
-docker rm -f pva-test 2>/dev/null; docker volume rm storage-test 2>/dev/null
-docker run --name pva-test -d --privileged \
-    -v $(pwd)/pvtx.d:/usr/lib/pantavisor/pvtx.d \
-    -v storage-test:/var/pantavisor/storage \
-    --entrypoint /bin/sh pantavisor-appengine:latest -c "sleep infinity"
-
-docker exec pva-test sh -c 'pv-appengine &'
-sleep 15
+./run.docker.sh down pva-test > /dev/null 2>&1
+./run.docker.sh up -d pva-test.json
 ```
 
 ### Verify
 
 ```bash
 # Check container is running (first cycle)
-docker exec pva-test lxc-ls -f
+./run.docker.sh exec pva-test lxc-ls -f
 # Expected: pv-example-recovery RUNNING
 
 # Check auto-recovery config in container status
-docker exec pva-test pvcontrol ls
+./run.docker.sh exec pva-test pvcontrol ls
 # Expected: auto_recovery.type = "on-failure", max_retries = 5
 
 # Wait for first crash and recovery (container exits after ~10s, retry_delay=5s)
 sleep 20
 
 # Check container logs for restart evidence
-docker exec pva-test cat /var/pantavisor/storage/logs/0/pv-example-recovery/lxc/console.log
+./run.docker.sh exec pva-test cat /var/pantavisor/storage/logs/current/pv-example-recovery/lxc/console.log
 # Expected: Multiple "Recovery test container starting..." entries
 
 # Check pantavisor log for recovery messages
-docker exec pva-test grep -i "recover" /var/pantavisor/storage/logs/0/pantavisor/pantavisor.log | tail -10
+./run.docker.sh exec pva-test grep -i "recover" /var/pantavisor/storage/logs/current/pantavisor/pantavisor.log | tail -10
 # Expected: auto-recovery messages with increasing retry counts
 ```
 
@@ -115,21 +107,18 @@ docker exec pva-test grep -i "recover" /var/pantavisor/storage/logs/0/pantavisor
 ### Setup
 
 ```bash
-rm -f pvtx.d/*.pvrexport.tgz
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-stabilize.pvrexport.tgz pvtx.d/
+cat > pva-test.json <<'EOF'
+{"#spec": "pv-appengine@1", "setup": {"containers": {"tarballs": [
+	"../pv-example-stabilize.pvrexport.tgz"
+]}}}
+EOF
 ```
 
 ### Execute
 
 ```bash
-docker rm -f pva-test 2>/dev/null; docker volume rm storage-test 2>/dev/null
-docker run --name pva-test -d --privileged \
-    -v $(pwd)/pvtx.d:/usr/lib/pantavisor/pvtx.d \
-    -v storage-test:/var/pantavisor/storage \
-    --entrypoint /bin/sh pantavisor-appengine:latest -c "sleep infinity"
-
-docker exec pva-test sh -c 'pv-appengine &'
-sleep 15
+./run.docker.sh down pva-test > /dev/null 2>&1
+./run.docker.sh up -d pva-test.json
 ```
 
 ### Verify
@@ -139,15 +128,15 @@ sleep 15
 sleep 60
 
 # Check container is RUNNING and staying up
-docker exec pva-test lxc-ls -f
+./run.docker.sh exec pva-test lxc-ls -f
 # Expected: pv-example-stabilize RUNNING
 
 # Check console log for progression
-docker exec pva-test cat /var/pantavisor/storage/logs/0/pv-example-stabilize/lxc/console.log
+./run.docker.sh exec pva-test cat /var/pantavisor/storage/logs/current/pv-example-stabilize/lxc/console.log
 # Expected: "Run #1" through "Run #4", with #4 saying "stable phase"
 
 # Check retry count has reset (after reset_window=300s, or still shows retries)
-docker exec pva-test pvcontrol ls
+./run.docker.sh exec pva-test pvcontrol ls
 # Expected: container STARTED, auto_recovery shows current_retries
 ```
 
@@ -169,21 +158,18 @@ docker exec pva-test pvcontrol ls
 ### Setup
 
 ```bash
-rm -f pvtx.d/*.pvrexport.tgz
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-random.pvrexport.tgz pvtx.d/
+cat > pva-test.json <<'EOF'
+{"#spec": "pv-appengine@1", "setup": {"containers": {"tarballs": [
+	"../pv-example-random.pvrexport.tgz"
+]}}}
+EOF
 ```
 
 ### Execute
 
 ```bash
-docker rm -f pva-test 2>/dev/null; docker volume rm storage-test 2>/dev/null
-docker run --name pva-test -d --privileged \
-    -v $(pwd)/pvtx.d:/usr/lib/pantavisor/pvtx.d \
-    -v storage-test:/var/pantavisor/storage \
-    --entrypoint /bin/sh pantavisor-appengine:latest -c "sleep infinity"
-
-docker exec pva-test sh -c 'pv-appengine &'
-sleep 15
+./run.docker.sh down pva-test > /dev/null 2>&1
+./run.docker.sh up -d pva-test.json
 ```
 
 ### Verify
@@ -193,15 +179,15 @@ sleep 15
 sleep 90
 
 # Check container is still being managed
-docker exec pva-test lxc-ls -f
+./run.docker.sh exec pva-test lxc-ls -f
 # Expected: pv-example-random RUNNING or RECOVERING
 
 # Check console log shows multiple restarts
-docker exec pva-test cat /var/pantavisor/storage/logs/0/pv-example-random/lxc/console.log
+./run.docker.sh exec pva-test cat /var/pantavisor/storage/logs/current/pv-example-random/lxc/console.log
 # Expected: Multiple "Random restart container starting..." lines
 
 # Verify max_retries=10 is respected
-docker exec pva-test pvcontrol ls
+./run.docker.sh exec pva-test pvcontrol ls
 # Expected: auto_recovery.current_retries incrementing, max_retries=10
 ```
 
@@ -224,11 +210,8 @@ docker exec pva-test pvcontrol ls
 
 This test uses a custom `device.json` that adds `auto_recovery` to the `root` group, and a container that has **no** `PV_AUTO_RECOVERY` in its `args.json`.
 
-```bash
-rm -f pvtx.d/*.pvrexport.tgz
-# Use a container without auto_recovery (e.g., a plain busybox container)
-# The group-level auto_recovery in device.json will apply
-```
+List a container without auto_recovery (e.g., a plain busybox container) in `pva-test.json`;
+the group-level auto_recovery in device.json will apply.
 
 **device.json group config:**
 ```json
@@ -252,11 +235,11 @@ rm -f pvtx.d/*.pvrexport.tgz
 
 ```bash
 # Check pantavisor log for inherited auto-recovery
-docker exec pva-test grep -i "auto-recovery\|attempt\|STABLE" \
-    /var/pantavisor/storage/logs/0/pantavisor/pantavisor.log | tail -10
+./run.docker.sh exec pva-test grep -i "auto-recovery\|attempt\|STABLE" \
+    /var/pantavisor/storage/logs/current/pantavisor/pantavisor.log | tail -10
 
 # Check pvcontrol shows inherited values
-docker exec pva-test pvcontrol ls
+./run.docker.sh exec pva-test pvcontrol ls
 # Expected: auto_recovery.max_retries = 3, stable_timeout = 15
 ```
 
@@ -282,7 +265,7 @@ Use a group with `auto_recovery` AND a container with its own `PV_AUTO_RECOVERY`
 ### Verify
 
 ```bash
-docker exec pva-test pvcontrol ls
+./run.docker.sh exec pva-test pvcontrol ls
 # Expected: container's own values (max_retries=5, stable_timeout=30),
 # NOT the group's values
 ```
@@ -305,8 +288,8 @@ docker exec pva-test pvcontrol ls
 
 ```bash
 # Check pantavisor log during an update
-docker exec pva-test grep -i "commit held\|STABLE\|commit" \
-    /var/pantavisor/storage/logs/0/pantavisor/pantavisor.log | tail -10
+./run.docker.sh exec pva-test grep -i "commit held\|STABLE\|commit" \
+    /var/pantavisor/storage/logs/current/pantavisor/pantavisor.log | tail -10
 # Expected: "commit held: waiting for all containers to become stable"
 # followed by "is now STABLE" and then commit
 ```
@@ -330,11 +313,11 @@ docker exec pva-test grep -i "commit held\|STABLE\|commit" \
 
 ```bash
 # After max_retries exhausted:
-docker exec pva-test grep -i "backoff_policy.*never\|leaving.*stopped\|recovery_failed" \
-    /var/pantavisor/storage/logs/0/pantavisor/pantavisor.log | tail -5
+./run.docker.sh exec pva-test grep -i "backoff_policy.*never\|leaving.*stopped\|recovery_failed" \
+    /var/pantavisor/storage/logs/current/pantavisor/pantavisor.log | tail -5
 # Expected: "backoff_policy=never — leaving 'container' stopped"
 
-docker exec pva-test lxc-ls -f
+./run.docker.sh exec pva-test lxc-ls -f
 # Expected: container STOPPED, system still running (no reboot)
 ```
 
@@ -357,8 +340,8 @@ docker exec pva-test lxc-ls -f
 
 ```bash
 # After max_retries exhausted:
-docker exec pva-test grep -i "backoff_policy.*600\|scheduling.*retry\|recovery.*timer.*finished" \
-    /var/pantavisor/storage/logs/0/pantavisor/pantavisor.log | tail -5
+./run.docker.sh exec pva-test grep -i "backoff_policy.*600\|scheduling.*retry\|recovery.*timer.*finished" \
+    /var/pantavisor/storage/logs/current/pantavisor/pantavisor.log | tail -5
 # Expected: "backoff_policy=600s — scheduling retry cycle reset"
 # After 600s: "recovery timer finished" and new attempt 1/N
 ```

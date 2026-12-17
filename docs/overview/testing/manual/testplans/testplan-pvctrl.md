@@ -70,43 +70,39 @@ Not automated (kept manual):
     --target pv-example-unix-server \
     --target pv-example-unix-client
 
-docker load < build/tmp-scarthgap/deploy/images/docker-x86_64/pantavisor-appengine-docker.tar
+cd build/tmp-scarthgap/deploy/images/docker-x86_64/pantavisor-appengine-distro-docker-x86_64-<version>/
+./run.docker.sh install-docker
 ```
 
 ### Launch Appengine
 
+Run in that distro directory; the pvrexports are one level up, in the deploy directory:
+
 ```bash
-docker rm -f pva-test 2>/dev/null; docker volume rm storage-test 2>/dev/null
-mkdir -p pvtx.d
-
-rm -f pvtx.d/*.pvrexport.tgz
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-unix-server.pvrexport.tgz pvtx.d/
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-unix-client.pvrexport.tgz pvtx.d/
-
-docker run --name pva-test -d --privileged \
-    -v $(pwd)/pvtx.d:/usr/lib/pantavisor/pvtx.d \
-    -v storage-test:/var/pantavisor/storage \
-    --entrypoint /bin/sh pantavisor-appengine:1.0 -c "sleep infinity"
-
-docker exec pva-test sh -c 'pv-appengine &'
-sleep 15
+./run.docker.sh down pva-test > /dev/null 2>&1
+cat > pva-test.json <<'EOF'
+{"#spec": "pv-appengine@1", "setup": {"containers": {"tarballs": [
+	"../pv-example-unix-server.pvrexport.tgz",
+	"../pv-example-unix-client.pvrexport.tgz"
+]}}}
+EOF
+./run.docker.sh up -d pva-test.json
 ```
 
 ### Helper Aliases
 
 ```bash
 # Raw pvcurl access
-alias pvc='docker exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl'
+alias pvc='./run.docker.sh exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl'
 
 # pvcontrol access
-alias pvctl='docker exec pva-test pvcontrol'
+alias pvctl='./run.docker.sh exec pva-test pvcontrol'
 ```
 
 ### Teardown
 
 ```bash
-docker rm -f pva-test
-docker volume rm storage-test
+./run.docker.sh down pva-test
 ```
 
 ---
@@ -194,7 +190,7 @@ pvctl steps ls
 ### Expected
 
 - JSON array of revision names
-- Should include at least revision `0` (initial state)
+- Should include at least revision `locals/pva_test` (initial state)
 
 ---
 
@@ -210,7 +206,7 @@ pvctl steps ls
 pvctl steps get current
 
 # Get specific revision
-pvctl steps get 0
+pvctl steps get locals/pva_test
 ```
 
 ### Expected
@@ -229,7 +225,7 @@ pvctl steps get 0
 ### Execute
 
 ```bash
-pvctl steps show-progress 0
+pvctl steps show-progress locals/pva_test
 ```
 
 ### Expected
@@ -388,10 +384,10 @@ pvctl objects ls
 
 ```bash
 # Create a small test file
-docker exec pva-test sh -c 'echo "hello pvctrl test" > /tmp/test-small.txt'
+./run.docker.sh exec pva-test sh -c 'echo "hello pvctrl test" > /tmp/test-small.txt'
 
 # Compute SHA256
-SHA=$(docker exec pva-test sha256sum /tmp/test-small.txt | awk '{print $1}')
+SHA=$(./run.docker.sh exec pva-test sha256sum /tmp/test-small.txt | awk '{print $1}')
 echo "SHA: $SHA"
 
 # Upload
@@ -416,10 +412,10 @@ pvctl objects ls | grep $SHA
 
 ```bash
 # Create 2MB test file
-docker exec pva-test dd if=/dev/urandom of=/tmp/test-2mb.bin bs=1024 count=2048
+./run.docker.sh exec pva-test dd if=/dev/urandom of=/tmp/test-2mb.bin bs=1024 count=2048
 
 # Compute SHA256
-SHA=$(docker exec pva-test sha256sum /tmp/test-2mb.bin | awk '{print $1}')
+SHA=$(./run.docker.sh exec pva-test sha256sum /tmp/test-2mb.bin | awk '{print $1}')
 echo "SHA: $SHA"
 
 # Upload
@@ -446,14 +442,14 @@ pvctl objects ls | grep $SHA
 
 ```bash
 # Use the 2MB file from Test 13
-SHA=$(docker exec pva-test sha256sum /tmp/test-2mb.bin | awk '{print $1}')
+SHA=$(./run.docker.sh exec pva-test sha256sum /tmp/test-2mb.bin | awk '{print $1}')
 
 # Download
 pvctl -f /tmp/test-2mb-downloaded.bin objects get $SHA
 
 # Verify integrity
-ORIG=$(docker exec pva-test sha256sum /tmp/test-2mb.bin | awk '{print $1}')
-DOWNLOADED=$(docker exec pva-test sha256sum /tmp/test-2mb-downloaded.bin | awk '{print $1}')
+ORIG=$(./run.docker.sh exec pva-test sha256sum /tmp/test-2mb.bin | awk '{print $1}')
+DOWNLOADED=$(./run.docker.sh exec pva-test sha256sum /tmp/test-2mb-downloaded.bin | awk '{print $1}')
 echo "Original:   $ORIG"
 echo "Downloaded: $DOWNLOADED"
 ```
@@ -473,7 +469,7 @@ echo "Downloaded: $DOWNLOADED"
 ### Execute
 
 ```bash
-docker exec pva-test sh -c 'echo "checksum test" > /tmp/test-badsha.txt'
+./run.docker.sh exec pva-test sh -c 'echo "checksum test" > /tmp/test-badsha.txt'
 
 # Use a wrong hash
 pvctl objects put /tmp/test-badsha.txt aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
@@ -493,8 +489,8 @@ pvctl objects put /tmp/test-badsha.txt aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 ### Execute
 
 ```bash
-docker exec pva-test sh -c 'echo "duplicate test" > /tmp/test-dup.txt'
-SHA=$(docker exec pva-test sha256sum /tmp/test-dup.txt | awk '{print $1}')
+./run.docker.sh exec pva-test sh -c 'echo "duplicate test" > /tmp/test-dup.txt'
+SHA=$(./run.docker.sh exec pva-test sha256sum /tmp/test-dup.txt | awk '{print $1}')
 
 # Upload first time
 pvctl objects put /tmp/test-dup.txt $SHA
@@ -518,18 +514,18 @@ pvctl objects put /tmp/test-dup.txt $SHA
 
 ```bash
 SHA=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-docker exec pva-test sh -c ': > /tmp/empty.bin'
+./run.docker.sh exec pva-test sh -c ': > /tmp/empty.bin'
 
 # first PUT stores the object, second hits the already-exists branch
 for i in 1 2; do
-	docker exec pva-test pvcurl -s -o /dev/null -w '%{http_code}\n' \
+	./run.docker.sh exec pva-test pvcurl -s -o /dev/null -w '%{http_code}\n' \
 		--max-time 10 --unix-socket /run/pantavisor/pv/pv-ctrl \
 		-X PUT -H "Content-Length: 0" -T /tmp/empty.bin \
 		http://localhost/objects/$SHA
 done
 
 # no body and no content-length
-docker exec pva-test pvcurl -s -o /dev/null -w '%{http_code}\n' \
+./run.docker.sh exec pva-test pvcurl -s -o /dev/null -w '%{http_code}\n' \
 	--max-time 10 --unix-socket /run/pantavisor/pv/pv-ctrl \
 	-X PUT http://localhost/objects/$SHA
 ```
@@ -778,19 +774,19 @@ pvctl cmd run-gc
 pvctl container stop pv-example-unix-client
 
 # Check it's stopped
-docker exec pva-test lxc-ls -f | grep pv-example-unix-client
+./run.docker.sh exec pva-test lxc-ls -f | grep pv-example-unix-client
 
 # Start it again
 pvctl container start pv-example-unix-client
 
 # Check it's running
 sleep 5
-docker exec pva-test lxc-ls -f | grep pv-example-unix-client
+./run.docker.sh exec pva-test lxc-ls -f | grep pv-example-unix-client
 
 # Restart it
 pvctl container restart pv-example-unix-server
 sleep 5
-docker exec pva-test lxc-ls -f | grep pv-example-unix-server
+./run.docker.sh exec pva-test lxc-ls -f | grep pv-example-unix-server
 ```
 
 ### Expected
@@ -815,7 +811,7 @@ docker exec pva-test lxc-ls -f | grep pv-example-unix-server
 pvctl steps get current > /tmp/current-state.json
 
 # Create a tarball (simplified - in real use this would be a valid step)
-docker exec pva-test sh -c 'cd /tmp && mkdir -p test-step && cp /tmp/current-state.json test-step/state.json && tar czf test-step.tgz -C test-step .'
+./run.docker.sh exec pva-test sh -c 'cd /tmp && mkdir -p test-step && cp /tmp/current-state.json test-step/state.json && tar czf test-step.tgz -C test-step .'
 
 # Install as local revision
 pvctl -m "test install" steps install /tmp/test-step.tgz locals/test-rev
@@ -958,4 +954,4 @@ Tests executed against appengine with workspace overlay (pantavisor feature/xcon
 | Objects PUT returns 422 | SHA256 mismatch | Recompute hash with `sha256sum` |
 | Daemon not found | Wrong daemon name | Check `GET /daemons` for exact names |
 | Steps install fails | Invalid state.json | Validate JSON structure matches revision format |
-| pvtx.d not processed | Storage volume reused | `docker volume rm storage-test` |
+| Setup changes not applied | Instance reused | `./run.docker.sh down pva-test`, then `up` again |

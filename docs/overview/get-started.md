@@ -165,19 +165,15 @@ After building the appengine image, see [manual testing](testing/manual/index.md
 
 Quick smoke test:
 ```bash
-docker load < build/tmp-scarthgap/deploy/images/docker-x86_64/pantavisor-appengine-docker.tar
-docker rm -f pva-test 2>/dev/null; docker volume rm storage-test 2>/dev/null
-docker run --name pva-test -d --privileged \
-    -v $(pwd)/pvtx.d:/usr/lib/pantavisor/pvtx.d \
-    -v storage-test:/var/pantavisor/storage \
-    --entrypoint /bin/sh pantavisor-appengine:latest -c "sleep infinity"
-docker exec pva-test sh -c 'pv-appengine &'
-sleep 25
-docker exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl http://localhost/buildinfo
-docker exec pva-test lxc-ls -f
+cd build/tmp-scarthgap/deploy/images/docker-x86_64/pantavisor-appengine-distro-docker-x86_64-<version>/
+./run.docker.sh install-docker
+./run.docker.sh down pva-test > /dev/null 2>&1
+./run.docker.sh up -d -N pva-test templates/run.docker.json   # pv-example-app on the factory revision
+./run.docker.sh exec pva-test pvcurl --unix-socket /run/pantavisor/pv/pv-ctrl http://localhost/buildinfo
+./run.docker.sh exec pva-test lxc-ls -f
 ```
 
-**Important**: When testing new containers or changes to pvtx.d:
-- Delete the storage volume to retrigger pvtx.d processing: `docker volume rm storage-test`
-- Or remove the marker: `docker exec pva-test rm /var/pantavisor/storage/.pvtx-done`
-- pvtx.d scripts only run once per storage volume (when `.pvtx-done` is absent)
+**Important**: the setup json is only applied when the instance is created. To test new
+containers, list them in your own setup json and run `./run.docker.sh down pva-test` before
+`up` again. See [manual testing](testing/manual/index.md) and the pantavisor repo's
+`docs/testing/standalone.md` for the setup json and the other `run.docker.sh` commands.

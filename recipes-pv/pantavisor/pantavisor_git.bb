@@ -183,6 +183,8 @@ do_deploy() {
 	for f in ${PVTEST_HOST_SCRIPTS}; do
 		install -m 0755 ${S}/pvtest/host/$f ${DEPLOYDIR}/pvtest/host/
 	done
+	# the App Engine bootloader, which the host scripts run
+	install -m 0755 ${S}/appengine/pv-appengine-boot ${DEPLOYDIR}/pvtest/host/
 	for f in ${PVTEST_HOST_DATA}; do
 		install -D -m 0644 ${S}/pvtest/host/$f ${DEPLOYDIR}/pvtest/host/$f
 	done
