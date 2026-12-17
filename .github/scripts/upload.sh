@@ -28,7 +28,27 @@ ZIP_PVEXPORTS="pvexports-$MACHINE_NAME-$TAG.zip"
 aws configure set aws_access_key_id $AWS_KEY_ID
 aws configure set aws_secret_access_key $AWS_SECRET_KEY
 
+# Copies of one file, e.g. a dated deploy file and its link name: keep the longer name
+dedupe_by_checksum() {
+    local f csum existing
+    declare -A csum_to_file=()
+    for f in "$@"; do
+        [ -f "$f" ] || continue
+        csum=$(sha256sum "$f" | cut -d' ' -f1)
+        existing="${csum_to_file[$csum]}"
+        if [ -z "$existing" ]; then
+            csum_to_file[$csum]="$f"
+        elif [ ${#f} -gt ${#existing} ]; then
+            rm -f "$existing"
+            csum_to_file[$csum]="$f"
+        else
+            rm -f "$f"
+        fi
+    done
+}
+
 if [ -d "images" ]; then
+    dedupe_by_checksum images/*
     FILES_IMAGES=( $(ls images) )
 
     # Some machines' whole deploy output IS already a single compressed
@@ -58,22 +78,8 @@ if [ -d "pvexports" ]; then
     # Each container's pvrexport is deployed twice: a versioned real file and an
     # unversioned "latest" symlink pointing at it (classes/pvrexport.bbclass
     # do_deploy). cp dereferences the symlink, so both land here as separate
-    # regular files with identical content. Dedupe by checksum, keeping the
-    # longer (versioned) filename.
-    declare -A CSUM_TO_FILE
-    for f in pvexports/*pvrexport.tgz; do
-        [ -f "$f" ] || continue
-        csum=$(sha256sum "$f" | cut -d' ' -f1)
-        existing="${CSUM_TO_FILE[$csum]}"
-        if [ -z "$existing" ]; then
-            CSUM_TO_FILE[$csum]="$f"
-        elif [ ${#f} -gt ${#existing} ]; then
-            rm -f "$existing"
-            CSUM_TO_FILE[$csum]="$f"
-        else
-            rm -f "$f"
-        fi
-    done
+    # regular files with identical content.
+    dedupe_by_checksum pvexports/*pvrexport.tgz
 
     FILES_PVEXPORTS=( $(ls pvexports) )
 

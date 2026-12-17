@@ -41,20 +41,23 @@ Output: `build/tmp-scarthgap/deploy/images/docker-x86_64/<name>.pvrexport.tgz`
 
 ## Quick Test Setup
 
+Boot the examples with `run.docker.sh` from the unpacked appengine distro, listing their
+pvrexports in `pva-test.json`; the deploy directory is one level up. For the unix example:
+
 ```bash
-mkdir -p pvtx.d
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-*.pvrexport.tgz pvtx.d/
+cd build/tmp-scarthgap/deploy/images/docker-x86_64/pantavisor-appengine-distro-docker-x86_64-<version>/
+./run.docker.sh install-docker
 
-docker rm -f pva-test 2>/dev/null; docker volume rm storage-test 2>/dev/null
-docker run --name pva-test -d --privileged \
-    -v $(pwd)/pvtx.d:/usr/lib/pantavisor/pvtx.d \
-    -v storage-test:/var/pantavisor/storage \
-    --entrypoint /bin/sh pantavisor-appengine:latest -c "sleep infinity"
-
-docker exec pva-test sh -c 'pv-appengine &'
-sleep 15
-docker exec pva-test lxc-ls -f
-docker exec pva-test pvcontrol graph ls
+cat > pva-test.json <<'EOF'
+{"#spec": "pv-appengine@1", "setup": {"containers": {"tarballs": [
+	"../pv-example-unix-server.pvrexport.tgz",
+	"../pv-example-unix-client.pvrexport.tgz"
+]}}}
+EOF
+./run.docker.sh down pva-test > /dev/null 2>&1
+./run.docker.sh up -d pva-test.json
+./run.docker.sh exec pva-test lxc-ls -f
+./run.docker.sh exec pva-test pvcontrol graph ls
 ```
 
 ---
@@ -89,14 +92,15 @@ Demonstrates raw Unix domain socket proxying between containers.
 ```bash
 ./kas-container build kas/build-configs/release/docker-x86_64-scarthgap.yaml \
     --target pv-example-unix-server --target pv-example-unix-client
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-unix-*.pvrexport.tgz pvtx.d/
 ```
+
+Boot them as in [Quick Test Setup](#quick-test-setup).
 
 After containers start:
 ```bash
-docker exec pva-test pvcontrol graph ls   # shows unix link
-CLIENT_PID=$(docker exec pva-test lxc-info -n pv-example-unix-client -p | awk '{print $2}')
-docker exec pva-test ls -la /proc/$CLIENT_PID/root/run/pv/services/   # injected socket
+./run.docker.sh exec pva-test pvcontrol graph ls   # shows unix link
+CLIENT_PID=$(./run.docker.sh exec pva-test lxc-info -n pv-example-unix-client -p | awk '{print $2}')
+./run.docker.sh exec pva-test ls -la /proc/$CLIENT_PID/root/run/pv/services/   # injected socket
 ```
 
 ---
@@ -136,8 +140,9 @@ pv-xconnect adds `X-PV-Client` (the consumer's container name) and `X-PV-Role` (
 ```bash
 ./kas-container build kas/build-configs/release/docker-x86_64-scarthgap.yaml \
     --target pv-example-rest-server --target pv-example-rest-client
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-rest-*.pvrexport.tgz pvtx.d/
 ```
+
+Boot them as in [Quick Test Setup](#quick-test-setup), listing their two pvrexports.
 
 After containers start, the client's log shows each answer:
 ```json
@@ -193,7 +198,7 @@ Demonstrates policy-aware D-Bus proxying with role-to-UID mapping.
 
 Check client logs for successful D-Bus call:
 ```bash
-docker exec pva-test tail -f /var/pantavisor/storage/logs/0/pv-example-dbus-client/lxc/console.log
+./run.docker.sh exec pva-test tail -f /var/pantavisor/storage/logs/current/pv-example-dbus-client/lxc/console.log
 # Expected: method return with org.pantavisor.Example response
 ```
 
@@ -245,7 +250,7 @@ Pantavisor allocates a stable UID per role, generates a default-deny policy
 under `/run/pv/dbus/policy.d`, and the proxy masquerades each connection to its
 role UID. Check the consumer logs for a successful call:
 ```bash
-docker exec pva-test tail -f /var/pantavisor/storage/logs/0/pv-example-system-dbus-client/lxc/console.log
+./run.docker.sh exec pva-test tail -f /var/pantavisor/storage/logs/current/pv-example-system-dbus-client/lxc/console.log
 # Expected: method return with org.pantavisor.Example response
 ```
 
@@ -295,20 +300,29 @@ ls -la /dev/dri/   # card0 (VKMS does not create renderD* nodes)
 ```bash
 ./kas-container build kas/build-configs/release/docker-x86_64-scarthgap.yaml \
     --target pv-example-drm-provider --target pv-example-drm-master
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-drm-*.pvrexport.tgz pvtx.d/
+```
 
-# Run with DRM device passthrough
-docker run --name pva-test -d --privileged \
-    --device /dev/dri:/dev/dri \
-    -v $(pwd)/pvtx.d:/usr/lib/pantavisor/pvtx.d \
-    -v storage-test:/var/pantavisor/storage \
-    --entrypoint /bin/sh pantavisor-appengine:latest -c "sleep infinity"
+Boot them in the distro directory, handing the DRM node to the instance with a CDI spec:
+
+```bash
+cat > dri.json <<'EOF'
+{"cdiVersion": "0.6.0", "kind": "pantacor.com/dri", "devices": [{"name": "all",
+	"containerEdits": {"deviceNodes": [{"path": "/dev/dri/card0"}]}}]}
+EOF
+cat > pva-test.json <<'EOF'
+{"#spec": "pv-appengine@1", "setup": {"containers": {"tarballs": [
+	"../pv-example-drm-provider.pvrexport.tgz",
+	"../pv-example-drm-master.pvrexport.tgz"
+]}}}
+EOF
+./run.docker.sh down pva-test > /dev/null 2>&1
+./run.docker.sh up -d --cdi dri.json pva-test.json
 ```
 
 Verify injection:
 ```bash
-MASTER_PID=$(docker exec pva-test lxc-info -n pv-example-drm-master -p | awk '{print $2}')
-docker exec pva-test ls -la /proc/$MASTER_PID/root/dev/dri/   # expect card0 226:0
+MASTER_PID=$(./run.docker.sh exec pva-test lxc-info -n pv-example-drm-master -p | awk '{print $2}')
+./run.docker.sh exec pva-test ls -la /proc/$MASTER_PID/root/dev/dri/   # expect card0 226:0
 ```
 
 ---
@@ -354,27 +368,26 @@ Demonstrates Wayland compositor access. Requires DRM.
 
 ```bash
 # Container status
-docker exec pva-test lxc-ls -f
+./run.docker.sh exec pva-test lxc-ls -f
 
 # Enter a container
-docker exec -it pva-test pventer -c <container_name>
+./run.docker.sh exec pva-test pventer -c <container_name>
 
 # Container namespace inspection
-docker exec pva-test lxc-info -n <container_name> -p
-docker exec pva-test ls -la /proc/<PID>/root/run/
+./run.docker.sh exec pva-test lxc-info -n <container_name> -p
+./run.docker.sh exec pva-test ls -la /proc/<PID>/root/run/
 
 # Common issues
 ```
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
-| Container exits immediately | Missing DRM device | Add `--device /dev/dri:/dev/dri` |
-| Socket not injected | pv-xconnect not running | `docker exec pva-test pvcontrol daemons ls` |
+| Container exits immediately | Missing DRM device | Boot with `--cdi dri.json` (see [DRM Example](#drm-example)) |
+| Socket not injected | pv-xconnect not running | `./run.docker.sh exec pva-test pvcontrol daemons ls` |
 | "Connection refused" | Provider not ready | Wait for provider container RUNNING status |
 | Device not found | Wrong major:minor | `stat /dev/dri/card0` on host |
 
 ```bash
 # Cleanup between tests
-docker rm -f pva-test
-docker volume rm storage-test
+./run.docker.sh down pva-test
 ```

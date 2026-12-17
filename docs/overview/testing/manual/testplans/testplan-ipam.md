@@ -24,26 +24,23 @@ Tests for IPAM (IP Address Management) pool-based container networking via the a
     --target pv-example-ipam-static \
     --target pantavisor-appengine
 
-docker load < build/tmp-scarthgap/deploy/images/docker-x86_64/pantavisor-appengine-docker.tar
+cd build/tmp-scarthgap/deploy/images/docker-x86_64/pantavisor-appengine-distro-docker-x86_64-<version>/
+./run.docker.sh install-docker
 ```
 
 ### Common Setup
 
 The `pv-example-device-ipam` pvrexport provides the `device.json` with IPAM pool
-definitions. It must be included in `pvtx.d/` alongside container pvrexports so that
+definitions. It must be listed in `pva-test.json` alongside container pvrexports so that
 `pvtx add` merges the device.json into the trail during appengine startup.
 
-```bash
-docker rm -f pva-test 2>/dev/null
-docker volume rm storage-test 2>/dev/null
-mkdir -p pvtx.d
-```
+Run in that distro directory. Each test lists its pvrexports in `pva-test.json`, relative to
+it: the deploy directory is one level up.
 
 ### Common Teardown
 
 ```bash
-docker rm -f pva-test
-docker volume rm storage-test
+./run.docker.sh down pva-test
 ```
 
 ---
@@ -55,43 +52,40 @@ docker volume rm storage-test
 ### Setup
 
 ```bash
-rm -f pvtx.d/*.pvrexport.tgz
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-device-ipam.pvrexport.tgz pvtx.d/
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-net-server.pvrexport.tgz pvtx.d/
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-net-client.pvrexport.tgz pvtx.d/
+cat > pva-test.json <<'EOF'
+{"#spec": "pv-appengine@1", "setup": {"containers": {"tarballs": [
+	"../pv-example-device-ipam.pvrexport.tgz",
+	"../pv-example-net-server.pvrexport.tgz",
+	"../pv-example-net-client.pvrexport.tgz"
+]}}}
+EOF
 ```
 
 ### Execute
 
 ```bash
-docker rm -f pva-test 2>/dev/null; docker volume rm storage-test 2>/dev/null
-docker run --name pva-test -d --privileged \
-    -v $(pwd)/pvtx.d:/usr/lib/pantavisor/pvtx.d \
-    -v storage-test:/var/pantavisor/storage \
-    --entrypoint /bin/sh pantavisor-appengine:latest -c "sleep infinity"
-
-docker exec pva-test sh -c 'pv-appengine &'
-sleep 15
+./run.docker.sh down pva-test > /dev/null 2>&1
+./run.docker.sh up -d pva-test.json
 ```
 
 ### Verify
 
 ```bash
 # Check both containers are running with IPs from 10.0.5.0/24
-docker exec pva-test lxc-ls -f
+./run.docker.sh exec pva-test lxc-ls -f
 # Expected: net-server and net-client RUNNING with 10.0.5.x IPs
 
 # Check device.json was loaded with pool config
-docker exec pva-test cat /var/pantavisor/storage/trails/0/device.json
+./run.docker.sh exec pva-test cat /var/pantavisor/storage/trails/current/device.json
 # Expected: network.pools.internal with subnet 10.0.5.0/24
 
 # Check IPAM log messages
-docker exec pva-test grep -i "ipam\|pool\|allocated" \
-    /var/pantavisor/storage/logs/0/pantavisor/pantavisor.log
+./run.docker.sh exec pva-test grep -i "ipam\|pool\|allocated" \
+    /var/pantavisor/storage/logs/current/pantavisor/pantavisor.log
 # Expected: pool 'internal' added, IPs allocated to each container
 
 # Check bridge was created
-docker exec pva-test ip addr show pvbr0
+./run.docker.sh exec pva-test ip addr show pvbr0
 # Expected: pvbr0 bridge with 10.0.5.1/24
 ```
 
@@ -114,32 +108,29 @@ docker exec pva-test ip addr show pvbr0
 ### Setup
 
 ```bash
-rm -f pvtx.d/*.pvrexport.tgz
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-device-ipam.pvrexport.tgz pvtx.d/
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-ipam-valid.pvrexport.tgz pvtx.d/
+cat > pva-test.json <<'EOF'
+{"#spec": "pv-appengine@1", "setup": {"containers": {"tarballs": [
+	"../pv-example-device-ipam.pvrexport.tgz",
+	"../pv-example-ipam-valid.pvrexport.tgz"
+]}}}
+EOF
 ```
 
 ### Execute
 
 ```bash
-docker rm -f pva-test 2>/dev/null; docker volume rm storage-test 2>/dev/null
-docker run --name pva-test -d --privileged \
-    -v $(pwd)/pvtx.d:/usr/lib/pantavisor/pvtx.d \
-    -v storage-test:/var/pantavisor/storage \
-    --entrypoint /bin/sh pantavisor-appengine:latest -c "sleep infinity"
-
-docker exec pva-test sh -c 'pv-appengine &'
-sleep 15
+./run.docker.sh down pva-test > /dev/null 2>&1
+./run.docker.sh up -d pva-test.json
 ```
 
 ### Verify
 
 ```bash
-docker exec pva-test lxc-ls -f
+./run.docker.sh exec pva-test lxc-ls -f
 # Expected: pv-example-ipam-valid RUNNING with 10.0.5.50
 
-docker exec pva-test grep "allocated" \
-    /var/pantavisor/storage/logs/0/pantavisor/pantavisor.log
+./run.docker.sh exec pva-test grep "allocated" \
+    /var/pantavisor/storage/logs/current/pantavisor/pantavisor.log
 # Expected: allocated 10.0.5.50 to pv-example-ipam-valid
 ```
 
@@ -166,42 +157,39 @@ The `device-ipam-2pools` export defines:
 ### Setup
 
 ```bash
-rm -f pvtx.d/*.pvrexport.tgz
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-device-ipam-2pools.pvrexport.tgz pvtx.d/
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-net-server.pvrexport.tgz pvtx.d/
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-net-lab-server.pvrexport.tgz pvtx.d/
+cat > pva-test.json <<'EOF'
+{"#spec": "pv-appengine@1", "setup": {"containers": {"tarballs": [
+	"../pv-example-device-ipam-2pools.pvrexport.tgz",
+	"../pv-example-net-server.pvrexport.tgz",
+	"../pv-example-net-lab-server.pvrexport.tgz"
+]}}}
+EOF
 ```
 
 ### Execute
 
 ```bash
-docker rm -f pva-test 2>/dev/null; docker volume rm storage-test 2>/dev/null
-docker run --name pva-test -d --privileged \
-    -v $(pwd)/pvtx.d:/usr/lib/pantavisor/pvtx.d \
-    -v storage-test:/var/pantavisor/storage \
-    --entrypoint /bin/sh pantavisor-appengine:latest -c "sleep infinity"
-
-docker exec pva-test sh -c 'pv-appengine &'
-sleep 20
+./run.docker.sh down pva-test > /dev/null 2>&1
+./run.docker.sh up -d pva-test.json
 ```
 
 ### Verify
 
 ```bash
 # Both containers running with IPs from their respective pools
-docker exec pva-test lxc-ls -f
+./run.docker.sh exec pva-test lxc-ls -f
 
 # Only the internal pool got a MASQUERADE rule
-docker exec pva-test nft list ruleset
+./run.docker.sh exec pva-test nft list ruleset
 
 # Outbound from internal (nat=true) — should succeed
-docker exec pva-test pventer -c pv-example-net-server ping 8.8.8.8 -c 2
+./run.docker.sh exec pva-test pventer -c pv-example-net-server ping 8.8.8.8 -c 2
 
 # Outbound from lab (nat=false) — should 100% loss (no MASQUERADE)
-docker exec pva-test pventer -c pv-example-net-lab-server ping 8.8.8.8 -c 2
+./run.docker.sh exec pva-test pventer -c pv-example-net-lab-server ping 8.8.8.8 -c 2
 
 # Same-pool intra-subnet — should succeed on lab despite no NAT
-docker exec pva-test pventer -c pv-example-net-lab-server ping 10.0.6.1 -c 2
+./run.docker.sh exec pva-test pventer -c pv-example-net-lab-server ping 10.0.6.1 -c 2
 ```
 
 ### Expected Results
@@ -229,8 +217,8 @@ The appengine image ships with `nftables` installed (`iptables` is **not** inclu
 Re-use the Test 1 or Test 3 setup; after `pv-appengine` is running, inspect the IPAM log:
 
 ```bash
-docker exec pva-test grep "setup NAT" \
-    /var/pantavisor/storage/logs/0/pantavisor/pantavisor.log
+./run.docker.sh exec pva-test grep "setup NAT" \
+    /var/pantavisor/storage/logs/current/pantavisor/pantavisor.log
 # Expected: "setup NAT (nftables) for pool <name>"
 # No "(iptables)" lines, and no warnings about missing nft/iptables.
 ```
@@ -238,7 +226,7 @@ docker exec pva-test grep "setup NAT" \
 The nft ruleset should show a `table ip nat` with a `postrouting` chain of `srcnat` priority:
 
 ```bash
-docker exec pva-test nft list ruleset
+./run.docker.sh exec pva-test nft list ruleset
 ```
 
 ### Verify iptables fallback (optional)
@@ -258,41 +246,39 @@ The lease is keyed by `(pool_name, container_name)` and `pv_ipam_allocate` reuse
 Reuse the Test 1 single-pool setup (`pv-example-device-ipam` + `pv-example-net-server`).
 
 ```bash
-rm -f pvtx.d/*.pvrexport.tgz
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-device-ipam.pvrexport.tgz pvtx.d/
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-net-server.pvrexport.tgz pvtx.d/
+cat > pva-test.json <<'EOF'
+{"#spec": "pv-appengine@1", "setup": {"containers": {"tarballs": [
+	"../pv-example-device-ipam.pvrexport.tgz",
+	"../pv-example-net-server.pvrexport.tgz"
+]}}}
+EOF
 
-docker rm -f pva-test 2>/dev/null; docker volume rm storage-test 2>/dev/null
-docker run --name pva-test -d --privileged \
-    -v $(pwd)/pvtx.d:/usr/lib/pantavisor/pvtx.d \
-    -v storage-test:/var/pantavisor/storage \
-    --entrypoint /bin/sh pantavisor-appengine:latest -c "sleep infinity"
-docker exec pva-test sh -c 'pv-appengine &'
-sleep 20
+./run.docker.sh down pva-test > /dev/null 2>&1
+./run.docker.sh up -d pva-test.json
 ```
 
 ### Execute + verify
 
 ```bash
 # 1) Baseline — record the running container's IP
-docker exec pva-test lxc-ls -f
+./run.docker.sh exec pva-test lxc-ls -f
 # Expected: pv-example-net-server RUNNING with 10.0.5.2
 
 # 2) Stop via the container-control API
-docker exec pva-test pvcontrol containers stop pv-example-net-server
+./run.docker.sh exec pva-test pvcontrol containers stop pv-example-net-server
 sleep 10
-docker exec pva-test lxc-ls -f
+./run.docker.sh exec pva-test lxc-ls -f
 # Expected: pv-example-net-server STOPPED (IPv4 column is blank)
 
 # 3) Start again via the API
-docker exec pva-test pvcontrol containers start pv-example-net-server
+./run.docker.sh exec pva-test pvcontrol containers start pv-example-net-server
 sleep 10
-docker exec pva-test lxc-ls -f
+./run.docker.sh exec pva-test lxc-ls -f
 # Expected: pv-example-net-server RUNNING with 10.0.5.2 (same as baseline)
 
 # 4) The IPAM log confirms the lease was reused, not re-allocated
-docker exec pva-test grep "reusing existing lease\|allocated 10.0.5" \
-    /var/pantavisor/storage/logs/0/pantavisor/pantavisor.log
+./run.docker.sh exec pva-test grep "reusing existing lease\|allocated 10.0.5" \
+    /var/pantavisor/storage/logs/current/pantavisor/pantavisor.log
 # Expected to see exactly one "allocated 10.0.5.2/24 to pv-example-net-server"
 # line from the initial start, followed by a "reusing existing lease for
 # pv-example-net-server: 10.0.5.2/24" line from the post-stop restart.
@@ -322,31 +308,30 @@ The `pv-example-ipam-nopool` recipe ships with `PV_NETWORK_POOL: "does-not-exist
 ### Setup
 
 ```bash
-rm -f pvtx.d/*.pvrexport.tgz
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-device-ipam.pvrexport.tgz pvtx.d/
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-net-server.pvrexport.tgz pvtx.d/
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-ipam-nopool.pvrexport.tgz pvtx.d/
+cat > pva-test.json <<'EOF'
+{"#spec": "pv-appengine@1", "setup": {"containers": {"tarballs": [
+	"../pv-example-device-ipam.pvrexport.tgz",
+	"../pv-example-net-server.pvrexport.tgz",
+	"../pv-example-ipam-nopool.pvrexport.tgz"
+]}}}
+EOF
 
-docker rm -f pva-test 2>/dev/null; docker volume rm storage-test 2>/dev/null
-docker run --name pva-test -d --privileged \
-    -v $(pwd)/pvtx.d:/usr/lib/pantavisor/pvtx.d \
-    -v storage-test:/var/pantavisor/storage \
-    --entrypoint /bin/sh pantavisor-appengine:latest -c "sleep infinity"
-docker exec pva-test sh -c 'pv-appengine &'
-sleep 25
+./run.docker.sh down pva-test > /dev/null 2>&1
+# the revision is refused, so it never gets ready: up times out and leaves the instance running
+./run.docker.sh up -d -t 30 pva-test.json || true
 ```
 
 ### Verify
 
 ```bash
 # No containers running — the revision was torn down
-docker exec pva-test lxc-ls -f
+./run.docker.sh exec pva-test lxc-ls -f
 # Expected: empty output
 
 # The pantavisor log confirms the refuse + teardown sequence
-docker exec pva-test grep -E \
+./run.docker.sh exec pva-test grep -E \
     "unknown pool|failed IPAM network validation|did not work as expected" \
-    /var/pantavisor/storage/logs/0/pantavisor/pantavisor.log
+    /var/pantavisor/storage/logs/current/pantavisor/pantavisor.log
 # Expected sequence (each pv_state_run tick retries and logs again):
 #   ERROR [platforms] ... references unknown pool 'does-not-exist', refusing to start
 #   ERROR [platforms] ... failed IPAM network validation, triggering rollback if in try-boot
@@ -399,7 +384,7 @@ ERROR [state]: pv_state_start_platform: platform <name> could not be started
 ERROR [controller]: _pv_wait: a platform did not work as expected. Tearing down...
 ```
 
-And `docker exec pva-test lxc-ls -f` shows no containers running.
+And `./run.docker.sh exec pva-test lxc-ls -f` shows no containers running.
 
 ### Regression guard
 
@@ -426,32 +411,30 @@ The test pairs three artifacts:
 ### Setup
 
 ```bash
-rm -f pvtx.d/*.pvrexport.tgz
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-device-ipam-lxcbr.pvrexport.tgz pvtx.d/
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-ipam-static.pvrexport.tgz pvtx.d/
-cp build/tmp-scarthgap/deploy/images/docker-x86_64/pv-example-net-pvcnet.pvrexport.tgz pvtx.d/
+cat > pva-test.json <<'EOF'
+{"#spec": "pv-appengine@1", "setup": {"containers": {"tarballs": [
+	"../pv-example-device-ipam-lxcbr.pvrexport.tgz",
+	"../pv-example-ipam-static.pvrexport.tgz",
+	"../pv-example-net-pvcnet.pvrexport.tgz"
+]}}}
+EOF
 
-docker rm -f pva-test 2>/dev/null; docker volume rm storage-test 2>/dev/null
-docker run --name pva-test -d --privileged \
-    -v $(pwd)/pvtx.d:/usr/lib/pantavisor/pvtx.d \
-    -v storage-test:/var/pantavisor/storage \
-    --entrypoint /bin/sh pantavisor-appengine:latest -c "sleep infinity"
-docker exec pva-test sh -c 'pv-appengine &'
-sleep 25
+./run.docker.sh down pva-test > /dev/null 2>&1
+./run.docker.sh up -d pva-test.json
 ```
 
 ### Verify
 
 ```bash
 # Container state — both containers RUNNING with distinct IPs
-docker exec pva-test lxc-ls -f
+./run.docker.sh exec pva-test lxc-ls -f
 # Expected:
 #   pv-example-ipam-static  RUNNING 10.0.3.2   (from baked lxc.net.0.ipv4.address)
 #   pv-example-net-pvcnet   RUNNING 10.0.3.3   (allocator skipped .2 because it was reserved)
 
 # IPAM log — confirm the reservation and the allocation
-docker exec pva-test grep -E "reserved static|allocated|created bridge|setup NAT" \
-    /var/pantavisor/storage/logs/0/pantavisor/pantavisor.log
+./run.docker.sh exec pva-test grep -E "reserved static|allocated|created bridge|setup NAT" \
+    /var/pantavisor/storage/logs/current/pantavisor/pantavisor.log
 # Expected sequence:
 #   INFO [ipam] setup_bridge: created bridge lxcbr0 with IP 10.0.3.1/24
 #   INFO [ipam] setup_nat: setup NAT (nftables) for pool pvcnet
@@ -484,7 +467,7 @@ If the reservation walk is broken or not being called, IPAM would happily alloca
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
-| No IPs assigned | Missing device.json | Ensure pv-example-device-ipam.pvrexport.tgz is in pvtx.d |
+| No IPs assigned | Missing device.json | Ensure pv-example-device-ipam.pvrexport.tgz is in pva-test.json |
 | "pool not found" | device.json not parsed | Check pantavisor.log for device.json parsing |
 | "failed to setup NAT" in log | iptables/nftables missing in appengine image | Rebuild appengine image (iptables and nftables are pulled in by default via `CORE_IMAGE_EXTRA_INSTALL`) |
 | Bridge not created | IPAM init failed | Check for "IPAM subsystem initialized" in log |
