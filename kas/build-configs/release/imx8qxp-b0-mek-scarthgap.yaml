@@ -23,7 +23,7 @@ repos:
             meta-python:
         url: https://github.com/openembedded/meta-openembedded.git
         path: layers/meta-openembedded
-        commit: 96c2c78e13ff1b954715ff3c6d26bddd50a02509
+        commit: 4cfdccb464215941c86909ed2539908d6e264adb
     meta-imx:
         url: https://github.com/nxp-imx/meta-imx.git
         path: layers/meta-imx
@@ -60,10 +60,10 @@ repos:
         layers:
             meta:
             meta-poky:
-        commit: 1397cd85032d1582fa4f2512a3f378d71ca39291
+        commit: 682da15addebe9292c26e9d0f3877fd2712fa7b5
     meta-pantavisor:
     meta-virtualization:
-        commit: aba8c0f4e1a7251e80aabeac261cc5825de9a760
+        commit: d14f92df630ea4d7e77b1fc0504c837db9c72611
         path: layers/meta-virtualization
         url: https://git.yoctoproject.org/meta-virtualization
 local_conf_header:
