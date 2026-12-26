@@ -18,17 +18,17 @@ repos:
         url: https://github.com/varigit/meta-variscite-bsp-imx.git
         path: layers/meta-variscite-bsp
         branch: scarthgap_6.6.52-2.2.2_var01
-        commit: 80c619d7dddb34677a3483b0341299f0c9504eb7
+        commit: af3eea5e65b3b64627e81c5b51d3fb3a860922b6
     meta-variscite-hab:
         url: https://github.com/varigit/meta-variscite-hab.git
         path: layers/meta-variscite-hab
         branch: scarthgap_6.6.52-2.2.2_var01
-        commit: e9ba2f5099939df9bcbdf540192f21ecbea3de08
+        commit: 3851defb51a1d7f6f92b4ec366310126863f0be7
     meta-variscite-sdk:
         url: https://github.com/varigit/meta-variscite-sdk.git
         path: layers/meta-variscite-sdk
         branch: scarthgap_6.6.52-2.2.2_var01
-        commit: 95711de0fc1527c8e555eae8d56c84df99ca41a0
+        commit: ffbdd43e4cdc2d1aa9166b32b68ac7453b9cdcf6
     meta-variscite-bsp-common:
         url: https://github.com/varigit/meta-variscite-bsp-common.git
         path: layers/meta-variscite-bsp-common
@@ -62,18 +62,18 @@ repos:
             meta-oe:
             meta-python:
         url: https://github.com/openembedded/meta-openembedded.git
-        commit: 96c2c78e13ff1b954715ff3c6d26bddd50a02509
+        commit: 4cfdccb464215941c86909ed2539908d6e264adb
     meta-swupdate:
         url: https://github.com/sbabic/meta-swupdate.git
         path: layers/meta-swupdate
-        commit: 1cbdea62ae377eff7dc6246c421f1758bb5612b7
+        commit: 05e52ecc5fa4d3d0f793aae9ed4bee63d05997b9
     meta-security:
         url: https://git.yoctoproject.org/meta-security
         path: layers/meta-security
         layers:
             .:
             meta-tpm:
-        commit: b13f1705d723650de61277670c8a76aadea4cfdd
+        commit: 12c1ddce4f839e37fd0de32f51edaf932c039286
     meta-arm:
         url: https://git.yoctoproject.org/meta-arm
         path: layers/meta-arm
@@ -97,10 +97,10 @@ repos:
         layers:
             meta:
             meta-poky:
-        commit: 1397cd85032d1582fa4f2512a3f378d71ca39291
+        commit: 682da15addebe9292c26e9d0f3877fd2712fa7b5
     meta-pantavisor:
     meta-virtualization:
-        commit: aba8c0f4e1a7251e80aabeac261cc5825de9a760
+        commit: d14f92df630ea4d7e77b1fc0504c837db9c72611
         path: layers/meta-virtualization
         url: https://git.yoctoproject.org/meta-virtualization
 local_conf_header:
