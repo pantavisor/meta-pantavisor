@@ -5,5 +5,12 @@
             "role": "nm-client",
             "target": "/run/pv/services/network-manager.sock"
         }
+    ],
+    "PV_SERVICES_OPTIONAL": [
+        {
+            "class": "app-ui",
+            "type": "rest",
+            "target": "/run/pv/services/"
+        }
     ]
 }

@@ -1,0 +1,11 @@
+{
+  "#spec": "service-manifest-xconnect@1",
+  "services": [
+    {
+      "name": "example-ui",
+      "type": "rest",
+      "socket": "/run/nm/api.sock",
+      "class": "app-ui"
+    }
+  ]
+}
