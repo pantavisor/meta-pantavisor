@@ -1,0 +1,26 @@
+{
+    "PV_LXC_NETWORK_TYPE": "empty",
+    "PV_SERVICES_OPTIONAL": [
+        {"name": "tcp-api", "role": "tcp-client", "target": "tcp:127.0.0.1:4000"},
+        {"name": "tcp-raw", "target": "tcp:127.0.0.1:4001"},
+        {"name": "uds-api", "target": "tcp:127.0.0.1:4002"},
+        {"name": "tcp-api", "target": "/run/pv/services/tcp-api.sock"},
+        {"name": "egress-proxy", "target": "tcp:127.0.0.1:4003"},
+        {"name": "tcp-stream", "target": "tcp:127.0.0.1:4004"},
+        {"name": "tcp-digest", "target": "tcp:127.0.0.1:4005"},
+        {"name": "tcp-digest", "target": "/run/pv/services/tcp-digest.sock"},
+        {"name": "tcp6-api", "target": "tcp:[::1]:4006"},
+        {"name": "tcp-stuck", "target": "tcp:127.0.0.1:4007"},
+        {"name": "uds-api", "target": "tcp:127.0.0.1:4013abc"},
+        {"name": "uds-api", "target": "tcp:127.0.0.1: 4014"},
+        {"name": "uds-api", "target": "tcp:127.0.0.1:+4015"},
+        {"name": "uds-api", "target": "tcp:127.0.0.1:4294971296"},
+        {"name": "uds-api", "target": "tcp:[fe80::1%lo]:4016"},
+        {"name": "uds-api", "target": "TCP:127.0.0.1:4017"},
+        {"name": "uds-api", "target": "run/relative.sock"},
+        {"name": "tcp-raw", "target": "tcp:127.0.0.1:4009"},
+        {"name": "uds-api", "target": "udp:127.0.0.1:4010"},
+        {"name": "uds-api", "target": "tcp:localhost:4011"},
+        {"class": "app-ui", "target": "tcp:127.0.0.1:4012"}
+    ]
+}
