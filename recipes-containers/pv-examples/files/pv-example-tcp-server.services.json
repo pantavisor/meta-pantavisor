@@ -1,0 +1,45 @@
+{
+  "#spec": "service-manifest-xconnect@1",
+  "services": [
+    {
+      "name": "tcp-api",
+      "type": "rest",
+      "socket": "tcp:127.0.0.1:8080"
+    },
+    {
+      "name": "tcp-raw",
+      "type": "raw",
+      "socket": "tcp:127.0.0.1:8081"
+    },
+    {
+      "name": "uds-api",
+      "type": "rest",
+      "socket": "/run/tcp-server/api.sock"
+    },
+    {
+      "name": "egress-proxy",
+      "type": "rest",
+      "socket": "/run/tcp-server/proxy.sock"
+    },
+    {
+      "name": "tcp-stream",
+      "type": "raw",
+      "socket": "tcp:127.0.0.1:8080"
+    },
+    {
+      "name": "tcp-digest",
+      "type": "raw",
+      "socket": "tcp:127.0.0.1:8082"
+    },
+    {
+      "name": "tcp-stuck",
+      "type": "raw",
+      "socket": "tcp:127.0.0.1:8084"
+    },
+    {
+      "name": "tcp6-api",
+      "type": "rest",
+      "socket": "tcp:[::1]:8083"
+    }
+  ]
+}

@@ -12,6 +12,7 @@ The `pv-examples` containers in `recipes-containers/pv-examples/` demonstrate pv
 | Unix Socket | `pv-example-unix-server` | `pv-example-unix-client` | Raw Unix domain socket proxy |
 | REST | `pv-example-rest-server` | `pv-example-rest-client` | HTTP-over-UDS with identity injection |
 | REST by class | `pv-example-rest-server-class` | `pv-example-rest-client` | Provider of one service in class `app-ui`, which the client accepts without naming it |
+| TCP addresses | `pv-example-tcp-server` | `pv-example-tcp-client` | Both without a network but loopback, linked over TCP and Unix socket ends |
 | D-Bus | `pv-example-dbus-server` | `pv-example-dbus-client` | Policy-aware D-Bus proxy |
 | D-Bus (hosted) | `pv-example-system-dbus-server` | `pv-example-system-dbus-client` | Pantavisor-hosted system bus, single-pid apps |
 | DRM | `pv-example-drm-provider` | `pv-example-drm-master`, `pv-example-drm-render` | Device node injection |
@@ -189,6 +190,69 @@ Build it, add it to the list of pvrexports and look for the link:
 ./kas-container build kas/build-configs/release/docker-x86_64-scarthgap.yaml \
     --target pv-example-rest-server-class
 ./run.docker.sh exec pva-test pvcontrol graph ls   # the example-ui link has "class": "app-ui"
+```
+
+---
+
+## TCP Address Example
+
+`pv-example-tcp-server` and `pv-example-tcp-client` both set `PV_LXC_NETWORK_TYPE` to
+`empty`, so they have no network but their loopback. A `target` or `socket` that starts
+with `tcp:` is a TCP address. See
+[TCP addresses](../../../pantavisor/reference/pantavisor-xconnect.md#tcp-addresses).
+
+**Provider `services.json`:**
+```json
+{
+  "#spec": "service-manifest-xconnect@1",
+  "services": [
+    {"name": "tcp-api", "type": "rest", "socket": "tcp:127.0.0.1:8080"},
+    {"name": "tcp-raw", "type": "raw", "socket": "tcp:127.0.0.1:8081"},
+    {"name": "uds-api", "type": "rest", "socket": "/run/tcp-server/api.sock"},
+    {"name": "egress-proxy", "type": "rest", "socket": "/run/tcp-server/proxy.sock"},
+    {"name": "tcp-stream", "type": "raw", "socket": "tcp:127.0.0.1:8080"},
+    {"name": "tcp-digest", "type": "raw", "socket": "tcp:127.0.0.1:8082"},
+    {"name": "tcp-stuck", "type": "raw", "socket": "tcp:127.0.0.1:8084"},
+    {"name": "tcp6-api", "type": "rest", "socket": "tcp:[::1]:8083"}
+  ]
+}
+```
+
+**Consumer `args.json`** (the file also has entries that give no link or wait for a
+free port, which the pvtests use):
+```json
+{
+  "PV_LXC_NETWORK_TYPE": "empty",
+  "PV_SERVICES_OPTIONAL": [
+    {"name": "tcp-api", "role": "tcp-client", "target": "tcp:127.0.0.1:4000"},
+    {"name": "tcp-raw", "target": "tcp:127.0.0.1:4001"},
+    {"name": "uds-api", "target": "tcp:127.0.0.1:4002"},
+    {"name": "tcp-api", "target": "/run/pv/services/tcp-api.sock"},
+    {"name": "egress-proxy", "target": "tcp:127.0.0.1:4003"},
+    {"name": "tcp-stream", "target": "tcp:127.0.0.1:4004"},
+    {"name": "tcp-digest", "target": "tcp:127.0.0.1:4005"},
+    {"name": "tcp-digest", "target": "/run/pv/services/tcp-digest.sock"},
+    {"name": "tcp6-api", "target": "tcp:[::1]:4006"},
+    {"name": "tcp-stuck", "target": "tcp:127.0.0.1:4007"}
+  ]
+}
+```
+
+Build both, add them to the list of pvrexports and try the links:
+
+```bash
+./kas-container build kas/build-configs/release/docker-x86_64-scarthgap.yaml \
+    --target pv-example-tcp-server
+./kas-container build kas/build-configs/release/docker-x86_64-scarthgap.yaml \
+    --target pv-example-tcp-client
+
+./run.docker.sh exec pva-test pventer -c pv-example-tcp-client curl -s http://127.0.0.1:4000/
+# {"via": "tcp", "role": "tcp-client", "client": "pv-example-tcp-client", "request": 1, ...}
+./run.docker.sh exec pva-test pventer -c pv-example-tcp-client pv-tcp-client echo 4001 8
+# 8 MiB sent, 8388608 bytes back, same sha256: yes
+./run.docker.sh exec pva-test pventer -c pv-example-tcp-client curl -s -p -x http://127.0.0.1:4003 http://api.example:8080/
+# an HTTP request through the CONNECT proxy
+./run.docker.sh exec pva-test pventer -c pv-example-tcp-client curl -s -g http://[::1]:4006/
 ```
 
 ---
