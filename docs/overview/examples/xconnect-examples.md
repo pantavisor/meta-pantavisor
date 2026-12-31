@@ -11,6 +11,7 @@ The `pv-examples` containers in `recipes-containers/pv-examples/` demonstrate pv
 |---------|----------|-------------|-------------|
 | Unix Socket | `pv-example-unix-server` | `pv-example-unix-client` | Raw Unix domain socket proxy |
 | REST | `pv-example-rest-server` | `pv-example-rest-client` | HTTP-over-UDS with identity injection |
+| REST by class | `pv-example-rest-server-class` | `pv-example-rest-client` | Provider of one service in class `app-ui`, which the client accepts without naming it |
 | D-Bus | `pv-example-dbus-server` | `pv-example-dbus-client` | Policy-aware D-Bus proxy |
 | D-Bus (hosted) | `pv-example-system-dbus-server` | `pv-example-system-dbus-client` | Pantavisor-hosted system bus, single-pid apps |
 | DRM | `pv-example-drm-provider` | `pv-example-drm-master`, `pv-example-drm-render` | Device node injection |
@@ -129,9 +130,20 @@ pv-xconnect adds `X-PV-Client` (the consumer's container name) and `X-PV-Role` (
 **Consumer `args.json`:**
 ```json
 {
-  "PV_SERVICES_REQUIRED": [
-    {"name": "network-manager", "role": "nm-client", "target": "/run/pv/services/network-manager.sock"}
-  ]
+    "PV_SERVICES_REQUIRED": [
+        {
+            "name": "network-manager",
+            "role": "nm-client",
+            "target": "/run/pv/services/network-manager.sock"
+        }
+    ],
+    "PV_SERVICES_OPTIONAL": [
+        {
+            "class": "app-ui",
+            "type": "rest",
+            "target": "/run/pv/services/"
+        }
+    ]
 }
 ```
 
@@ -147,6 +159,36 @@ Boot them as in [Quick Test Setup](#quick-test-setup), listing their two pvrexpo
 After containers start, the client's log shows each answer:
 ```json
 {"service": "network-manager-mock", "status": "online", "role": "nm-client", "client": "pv-example-rest-client", "request": 1}
+```
+
+### Adding a provider by class
+
+`pv-example-rest-server-class` runs the same server and puts its service in a class. The
+`PV_SERVICES_OPTIONAL` entry above accepts that class, so the client gets the socket at
+`/run/pv/services/example-ui.sock` without being restarted when the provider is added. See
+[linking services by class](../../../pantavisor/reference/pantavisor-xconnect.md#linking-services-by-class).
+
+**Provider `services.json`:**
+```json
+{
+  "#spec": "service-manifest-xconnect@1",
+  "services": [
+    {
+      "name": "example-ui",
+      "type": "rest",
+      "socket": "/run/nm/api.sock",
+      "class": "app-ui"
+    }
+  ]
+}
+```
+
+Build it, add it to the list of pvrexports and look for the link:
+
+```bash
+./kas-container build kas/build-configs/release/docker-x86_64-scarthgap.yaml \
+    --target pv-example-rest-server-class
+./run.docker.sh exec pva-test pvcontrol graph ls   # the example-ui link has "class": "app-ui"
 ```
 
 ---
